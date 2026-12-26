@@ -5,7 +5,7 @@ A film website. Free films play in full in its own player; new films and series 
 - **3,214 free films, in full.** Every one is a film that is free to show: the copies are hosted by Wikimedia Commons, which checks the copyright of each.
 - **New films and television** from TMDB: this week's films open the home page with their trailers, and every title has a Sources panel listing where it streams, rents or sells in your country.
 - **19 genres, 130 kinds of film, 12 moods**, plus decade, country, language, length, studio, director and actor. Any choice combines with any other, each with a live count, nine sort orders and five ways to group the result.
-- **Scene search.** Type something that is said in a film and jump to the second it is said. Works across the catalogue and inside a single film.
+- **Scene search.** Type something that is said in a film and jump to the second it is said. Works across 275 films with subtitles and inside a single film, with the matching words marked.
 - **Watch together.** A room keeps everyone at the same moment of the film (within a few hundredths of a second), with chat, and waits when somebody's connection stalls.
 - **Echoes.** Reactions in a room are remembered, without names, and rise over the film again at the same moments for whoever watches it next.
 - **Double bill.** Every new film is paired with a free classic to watch after it, with the reason for the pairing.
@@ -62,7 +62,7 @@ runs the type check, the tests (`test/`), the Go tests with the race detector, a
 
 - Categories are assigned automatically from Wikidata and each film's Wikipedia summary. Most are right; some films are filed too broadly, and about 240 have no genre at all.
 - The free catalogue is what is free to show, which mostly means films before the 1960s plus later ones released under open licences.
-- Scene search covers the films whose subtitles have been collected so far (see `data/scenes.json`); `npm run scenes` collects the rest, slowly, because Wikimedia limits how fast they may be asked for.
+- Scene search covers the 275 films that have subtitles on Wikimedia Commons (116,257 lines), which is every film that has any. Silent films are searched by their title cards. A film with no subtitles cannot be searched this way.
 - Sources and availability come from JustWatch through TMDB and can be out of date. Matinee does not host or embed streams of films it has no right to show; outside sources, including the ones you add yourself, open on the service itself.
 - Reactions and rooms live in the memory of one small server. It is built for a group of friends, not for a million viewers.
 - Voice search depends on the browser (Chrome, Edge and Safari have it).
