@@ -38,3 +38,11 @@ yarn-error.log*
 # tools
 .eslintcache
 tsconfig.tsbuildinfo
+# matinee
+catalogue/.cache/
+__pycache__/
+bin/
+.stills/
+.claude/
+.echoes.json*
+AGENTS.md

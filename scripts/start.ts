@@ -1,0 +1,31 @@
+/** Starts the website and the watch-together server, and stops both together. */
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const root = path.join(import.meta.dirname, '..')
+const dev = process.argv[2] === 'dev'
+const port = process.env.PORT ?? '4800'
+const roomsPort = process.env.ROOMS_PORT ?? '4810'
+const next = path.join(root, 'node_modules/next/dist/bin/next')
+const children: ChildProcess[] = []
+const stop = (code = 0): void => { for (const c of children) c.kill(); process.exit(code) }
+process.on('SIGINT', () => stop()).on('SIGTERM', () => stop())
+
+const run = (command: string, args: string[], env = {}): void => {
+  const child = spawn(command, args, { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } })
+  child.on('exit', (code) => stop(code ?? 1))
+  children.push(child)
+}
+
+let rooms = true
+try {
+  execFileSync('go', ['build', '-o', path.join(root, 'bin/rooms'), '.'], { cwd: path.join(root, 'rooms'), stdio: 'inherit' })
+} catch {
+  rooms = fs.existsSync(path.join(root, 'bin/rooms'))
+  if (!rooms) console.warn('Watch together is off: it needs Go (https://go.dev/dl). Everything else works.')
+}
+if (rooms) run(path.join(root, 'bin/rooms'), ['-addr', `127.0.0.1:${roomsPort}`, '-origins', `http://localhost:${port},http://127.0.0.1:${port}`, '-echoes', path.join(root, '.echoes.json')])
+const env = { NEXT_PUBLIC_ROOMS: rooms ? `http://localhost:${roomsPort}` : '', NEXT_TELEMETRY_DISABLED: '1' }
+if (!dev && !fs.existsSync(path.join(root, '.next/BUILD_ID'))) execFileSync(process.execPath, [next, 'build'], { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } })
+run(process.execPath, [next, dev ? 'dev' : 'start', '--port', port, '--hostname', '127.0.0.1'], env)

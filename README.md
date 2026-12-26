@@ -1,107 +1,78 @@
-# movies
+# Matinee
 
-> 🍿 A TMDB client built with Next.js 14
+A film website. Free films play in full in its own player; new films and series get trailers, cast and a numbered list of the legal places to watch them. Everything is sorted into a deep category tree that can be combined and sorted any way you like.
 
-Welcome to the "movies" web app! This app allows you to search for movies, TV shows, or people by title and view their details, including overview, release date, and average rating. You can also watch movie trailers and browse popular movies, top-rated movies, upcoming movies, and now playing movies.
+- **3,214 free films, in full.** Every one is a film that is free to show: the copies are hosted by Wikimedia Commons, which checks the copyright of each.
+- **New films and television** from TMDB: this week's films open the home page with their trailers, and every title has a Sources panel listing where it streams, rents or sells in your country.
+- **19 genres, 130 kinds of film, 12 moods**, plus decade, country, language, length, studio, director and actor. Any choice combines with any other, each with a live count, nine sort orders and five ways to group the result.
+- **Scene search.** Type something that is said in a film and jump to the second it is said. Works across the catalogue and inside a single film.
+- **Watch together.** A room keeps everyone at the same moment of the film (within a few hundredths of a second), with chat, and waits when somebody's connection stalls.
+- **Echoes.** Reactions in a room are remembered, without names, and rise over the film again at the same moments for whoever watches it next.
+- **Double bill.** Every new film is paired with a free classic to watch after it, with the reason for the pairing.
+- **My sources.** Add a service you use once (a name and a search address) and it appears on every film. Or play a file from your own device.
+- A feed of film moments and new trailers to flick through, voice search, watch history, watch later, lists, likes, and suggestions that say why each film was picked. All of it is kept in your browser; there are no accounts.
+- A player with quality, speed, subtitles, picture in picture, keyboard control and resume.
 
-<img src="https://api.microlink.io/?url=https://movies.oktaycolakoglu.com&screenshot=true&meta=false&embed=screenshot.url&type=jpeg&overlay.browser=dark&overlay.background=linear-gradient%28225deg%2C+%23FF057C+0%25%2C+%238D0B93+50%25%2C+%23321575+100%25%29" />
+## Run it
 
-## Features
-
-- Search for movies, TV shows, or people by title
-- View movie details, including overview, release date, and average rating
-- Watch movie trailers
-- Browse popular movies, top-rated movies, upcoming movies, and now playing movies
-- Discover movies and TV shows with filters (genre, year, rating, etc.)
-- View cast and crew information
-- Responsive design optimized for mobile, tablet, and desktop devices
-- Dark/Light theme support
-
-## Tech Stack
-
-- **Framework:** [Next.js 14](https://nextjs.org/) (App Router, Server Components)
-- **Language:** [TypeScript](https://www.typescriptlang.org/)
-- **Styling:** [Tailwind CSS](https://tailwindcss.com/)
-- **UI Components:** [shadcn/ui](https://ui.shadcn.com/) (Radix + Tailwind)
-- **API:** [The Movie Database (TMDB)](https://developers.themoviedb.org/3)
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- TMDB API Key ([Get one here](https://developers.themoviedb.org/3))
-
-### Installation
-
-1. Clone the repository:
-
-```bash
-git clone https://github.com/oktay/movies.git
-cd movies
-```
-
-2. Install dependencies:
+Needs Node 24 or newer. Go is needed only for watch together; without it everything else works.
 
 ```bash
 npm install
+npm start
 ```
 
-3. Create `.env.local` and add your TMDB API key:
+Then open http://localhost:4800. `npm start` builds the site, builds the room server and runs both. `npm run dev` does the same with live reload.
+
+### New films (optional, free)
+
+The free films need no key. For new films, series, trailers and sources, get a free key from [TMDB](https://www.themoviedb.org/settings/api), then:
 
 ```bash
-TMDB_KEY=your-api-key
+cp .env.example .env.local
 ```
 
-4. Start the development server:
+and put the key after `TMDB_KEY=`. The file is ignored by git.
+
+## How it is built
+
+| Part | Language | Where |
+| --- | --- | --- |
+| Website, player, search, suggestions | TypeScript (Next.js, React) | `app/`, `components/`, `lib/` |
+| Watch-together rooms and remembered reactions | Go | `rooms/` |
+| Catalogue and subtitle collection | Python | `catalogue/` |
+
+**The catalogue** (`catalogue/build.py`) asks Wikidata for every film that has a full video on Wikimedia Commons, checks each file's licence and playable versions, and sorts the films into the category tree in `catalogue/tree.py`. 327 candidates were left out: clips, files with no browser-playable version, and one with an unclear licence. Every answer is cached, so a second run asks the internet for nothing.
+
+**Browsing** (`lib/browse.ts`) runs in the browser over the whole catalogue, so filters, counts and sorting answer instantly.
+
+**Rooms** (`rooms/`) keep one clock per room: the server stores where the film was and when, each browser measures how far its own clock is from the server's, and everybody works out the current moment for themself. Pausing, seeking and a stalled viewer change that one record. Only the website's own address may connect.
+
+**Stills** are frames from the films themselves. Wikimedia makes them on request and limits how fast, so `/api/still` fetches them one at a time in the background and keeps them; cards show a drawn poster until theirs arrives. A starter pack for the best-known films is in `data/stills`.
+
+## Checks
 
 ```bash
-npm run dev
+npm run check
 ```
 
-5. Open [http://localhost:3000](http://localhost:3000) in your browser.
+runs the type check, the tests (`test/`), the Go tests with the race detector, and a production build.
 
-## Documentation
+## Limits, honestly
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) - Project structure, app router patterns, data flow
-- [CONVENTIONS.md](CONVENTIONS.md) - Code style, component patterns, naming conventions
+- Categories are assigned automatically from Wikidata and each film's Wikipedia summary. Most are right; some films are filed too broadly, and about 240 have no genre at all.
+- The free catalogue is what is free to show, which mostly means films before the 1960s plus later ones released under open licences.
+- Scene search covers the films whose subtitles have been collected so far (see `data/scenes.json`); `npm run scenes` collects the rest, slowly, because Wikimedia limits how fast they may be asked for.
+- Sources and availability come from JustWatch through TMDB and can be out of date. Matinee does not host or embed streams of films it has no right to show; outside sources, including the ones you add yourself, open on the service itself.
+- Reactions and rooms live in the memory of one small server. It is built for a group of friends, not for a million viewers.
+- Voice search depends on the browser (Chrome, Edge and Safari have it).
 
-## Project Structure
+## Credits
 
-```
-├── app/                    # Next.js App Router
-│   ├── (home)/            # Home page
-│   ├── (lists)/           # List pages (popular, trending, discover)
-│   └── (detail)/          # Detail pages (movie, tv, people)
-├── components/            # React components
-│   ├── ui/                # shadcn/ui primitives
-│   ├── media/             # Shared media components
-│   ├── movie/             # Movie-specific components
-│   └── tv/                # TV-specific components
-├── tmdb/                  # TMDB API integration
-│   ├── api/               # API functions
-│   └── models/            # TypeScript types
-├── hooks/                 # Custom React hooks
-├── lib/                   # Utility functions
-└── config/                # Site configuration
-```
+- Films and stills: [Wikimedia Commons](https://commons.wikimedia.org). Each film page names its licence.
+- Film facts: [Wikidata](https://www.wikidata.org) (CC0). Summaries: [Wikipedia](https://www.wikipedia.org) (CC BY-SA 4.0), some by way of [wikipedia-movie-data](https://github.com/prust/wikipedia-movie-data) (MIT).
+- New films, series and people: [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB. Where-to-watch data is supplied by JustWatch.
+- The project started from [oktay/movies](https://github.com/oktay/movies) (MIT) by Oktay Çolakoğlu; its TMDB client lives on in `tmdb/`. The interface, catalogue, player, rooms and everything else were written for Matinee.
+- Type: [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font License).
 
-## TMDB
-
-This product uses the TMDB API but is not endorsed or certified by TMDB.
-
-<img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB Logo" width="120" />
-
-## Contributing
-
-Contributions are welcome! Please read the [CONVENTIONS.md](CONVENTIONS.md) before submitting a PR.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for more information.
+MIT licence. See `LICENSE`.

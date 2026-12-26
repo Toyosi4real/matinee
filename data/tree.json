@@ -1,0 +1,986 @@
+{
+ "genres": [
+  {
+   "id": "drama",
+   "name": "Drama",
+   "tmdb": [
+    18
+   ],
+   "branches": [
+    {
+     "id": "melodrama",
+     "name": "Melodrama",
+     "keyword": "melodrama"
+    },
+    {
+     "id": "family-drama",
+     "name": "Family drama",
+     "keyword": "family drama"
+    },
+    {
+     "id": "social-drama",
+     "name": "Social issues",
+     "keyword": "social issues"
+    },
+    {
+     "id": "courtroom",
+     "name": "Courtroom",
+     "keyword": "courtroom"
+    },
+    {
+     "id": "psychological",
+     "name": "Psychological drama",
+     "keyword": "psychological drama"
+    },
+    {
+     "id": "coming-of-age",
+     "name": "Coming of age",
+     "keyword": "coming of age"
+    },
+    {
+     "id": "prison",
+     "name": "Prison",
+     "keyword": "prison"
+    },
+    {
+     "id": "show-business",
+     "name": "Show business",
+     "keyword": "show business"
+    },
+    {
+     "id": "medical",
+     "name": "Doctors and hospitals",
+     "keyword": "hospital"
+    },
+    {
+     "id": "rags-to-riches",
+     "name": "Rags to riches",
+     "keyword": "rags to riches"
+    }
+   ]
+  },
+  {
+   "id": "comedy",
+   "name": "Comedy",
+   "tmdb": [
+    35
+   ],
+   "branches": [
+    {
+     "id": "slapstick",
+     "name": "Slapstick",
+     "keyword": "slapstick comedy"
+    },
+    {
+     "id": "screwball",
+     "name": "Screwball",
+     "keyword": "screwball comedy"
+    },
+    {
+     "id": "romantic-comedy",
+     "name": "Romantic comedy",
+     "keyword": "romantic comedy"
+    },
+    {
+     "id": "satire",
+     "name": "Satire",
+     "keyword": "satire"
+    },
+    {
+     "id": "black-comedy",
+     "name": "Black comedy",
+     "keyword": "dark comedy"
+    },
+    {
+     "id": "comedy-drama",
+     "name": "Comedy drama",
+     "keyword": "dramedy"
+    },
+    {
+     "id": "parody",
+     "name": "Parody",
+     "keyword": "parody"
+    },
+    {
+     "id": "buddy",
+     "name": "Buddy comedy",
+     "keyword": "buddy comedy"
+    },
+    {
+     "id": "farce",
+     "name": "Farce",
+     "keyword": "farce"
+    },
+    {
+     "id": "spooky-comedy",
+     "name": "Spooky comedy",
+     "keyword": "horror comedy"
+    }
+   ]
+  },
+  {
+   "id": "romance",
+   "name": "Romance",
+   "tmdb": [
+    10749
+   ],
+   "branches": [
+    {
+     "id": "period-romance",
+     "name": "Period romance",
+     "keyword": "period romance"
+    },
+    {
+     "id": "tragic-romance",
+     "name": "Tragic romance",
+     "keyword": "tragic romance"
+    },
+    {
+     "id": "love-triangle",
+     "name": "Love triangles",
+     "keyword": "love triangle"
+    },
+    {
+     "id": "marriage",
+     "name": "Marriage and divorce",
+     "keyword": "marriage"
+    },
+    {
+     "id": "wartime-romance",
+     "name": "Wartime romance",
+     "keyword": "wartime romance"
+    }
+   ]
+  },
+  {
+   "id": "crime",
+   "name": "Crime",
+   "tmdb": [
+    80
+   ],
+   "branches": [
+    {
+     "id": "film-noir",
+     "name": "Film noir",
+     "keyword": "film noir"
+    },
+    {
+     "id": "gangster",
+     "name": "Gangsters",
+     "keyword": "gangster"
+    },
+    {
+     "id": "heist",
+     "name": "Heists and robberies",
+     "keyword": "heist"
+    },
+    {
+     "id": "detective",
+     "name": "Detectives",
+     "keyword": "detective"
+    },
+    {
+     "id": "murder",
+     "name": "Murder",
+     "keyword": "murder"
+    },
+    {
+     "id": "con-artists",
+     "name": "Con artists",
+     "keyword": "con artist"
+    },
+    {
+     "id": "wrong-man",
+     "name": "Wrongly accused",
+     "keyword": "wrongful conviction"
+    },
+    {
+     "id": "exploitation",
+     "name": "Cult and exploitation",
+     "keyword": "exploitation"
+    }
+   ]
+  },
+  {
+   "id": "mystery-and-thriller",
+   "name": "Mystery and thriller",
+   "tmdb": [
+    9648,
+    53
+   ],
+   "branches": [
+    {
+     "id": "whodunit",
+     "name": "Whodunit",
+     "keyword": "whodunit"
+    },
+    {
+     "id": "spy",
+     "name": "Spies",
+     "keyword": "spy"
+    },
+    {
+     "id": "psychological-thriller",
+     "name": "Psychological thriller",
+     "keyword": "psychological thriller"
+    },
+    {
+     "id": "political-thriller",
+     "name": "Political thriller",
+     "keyword": "political thriller"
+    },
+    {
+     "id": "old-dark-house",
+     "name": "Old dark houses",
+     "keyword": "old dark house"
+    },
+    {
+     "id": "kidnapping",
+     "name": "Kidnapping",
+     "keyword": "kidnapping"
+    },
+    {
+     "id": "manhunt",
+     "name": "On the run",
+     "keyword": "on the run"
+    }
+   ]
+  },
+  {
+   "id": "horror",
+   "name": "Horror",
+   "tmdb": [
+    27
+   ],
+   "branches": [
+    {
+     "id": "vampires",
+     "name": "Vampires",
+     "keyword": "vampire"
+    },
+    {
+     "id": "zombies",
+     "name": "Zombies",
+     "keyword": "zombie"
+    },
+    {
+     "id": "monsters",
+     "name": "Monsters",
+     "keyword": "monster"
+    },
+    {
+     "id": "ghosts",
+     "name": "Ghosts and hauntings",
+     "keyword": "ghost"
+    },
+    {
+     "id": "mad-science",
+     "name": "Mad scientists",
+     "keyword": "mad scientist"
+    },
+    {
+     "id": "occult",
+     "name": "Witches and the occult",
+     "keyword": "occult"
+    },
+    {
+     "id": "gothic",
+     "name": "Gothic horror",
+     "keyword": "gothic horror"
+    },
+    {
+     "id": "psychological-horror",
+     "name": "Psychological horror",
+     "keyword": "psychological horror"
+    },
+    {
+     "id": "giallo",
+     "name": "Killers in the dark",
+     "keyword": "slasher"
+    }
+   ]
+  },
+  {
+   "id": "science-fiction",
+   "name": "Science fiction",
+   "tmdb": [
+    878
+   ],
+   "branches": [
+    {
+     "id": "space",
+     "name": "Space travel",
+     "keyword": "space travel"
+    },
+    {
+     "id": "aliens",
+     "name": "Aliens",
+     "keyword": "alien invasion"
+    },
+    {
+     "id": "robots",
+     "name": "Robots and machines",
+     "keyword": "robot"
+    },
+    {
+     "id": "time-travel",
+     "name": "Time travel",
+     "keyword": "time travel"
+    },
+    {
+     "id": "dystopia",
+     "name": "Dystopia and after",
+     "keyword": "dystopia"
+    },
+    {
+     "id": "atomic-age",
+     "name": "Atomic age",
+     "keyword": "atomic age"
+    },
+    {
+     "id": "lost-worlds",
+     "name": "Lost worlds and dinosaurs",
+     "keyword": "dinosaur"
+    },
+    {
+     "id": "inventions",
+     "name": "Strange inventions",
+     "keyword": "invention"
+    }
+   ]
+  },
+  {
+   "id": "fantasy",
+   "name": "Fantasy",
+   "tmdb": [
+    14
+   ],
+   "branches": [
+    {
+     "id": "fairy-tales",
+     "name": "Fairy tales",
+     "keyword": "fairy tale"
+    },
+    {
+     "id": "trick-films",
+     "name": "Trick films",
+     "keyword": "trick film"
+    },
+    {
+     "id": "mythology",
+     "name": "Myths and legends",
+     "keyword": "mythology"
+    },
+    {
+     "id": "dreams",
+     "name": "Dreams",
+     "keyword": "dream"
+    },
+    {
+     "id": "magic",
+     "name": "Magic and wizards",
+     "keyword": "magic"
+    },
+    {
+     "id": "afterlife",
+     "name": "Heaven, hell and angels",
+     "keyword": "afterlife"
+    }
+   ]
+  },
+  {
+   "id": "adventure",
+   "name": "Adventure",
+   "tmdb": [
+    12
+   ],
+   "branches": [
+    {
+     "id": "swashbucklers",
+     "name": "Swashbucklers",
+     "keyword": "swashbuckler"
+    },
+    {
+     "id": "pirates",
+     "name": "Pirates",
+     "keyword": "pirate"
+    },
+    {
+     "id": "jungle",
+     "name": "Jungle and safari",
+     "keyword": "jungle"
+    },
+    {
+     "id": "sea",
+     "name": "At sea",
+     "keyword": "ship"
+    },
+    {
+     "id": "exploration",
+     "name": "Expeditions",
+     "keyword": "expedition"
+    },
+    {
+     "id": "treasure",
+     "name": "Treasure hunts",
+     "keyword": "treasure hunt"
+    },
+    {
+     "id": "serials",
+     "name": "Cliffhanger serials",
+     "keyword": "serial"
+    },
+    {
+     "id": "aviation",
+     "name": "Flying",
+     "keyword": "aviation"
+    }
+   ]
+  },
+  {
+   "id": "action",
+   "name": "Action",
+   "tmdb": [
+    28
+   ],
+   "branches": [
+    {
+     "id": "martial-arts",
+     "name": "Martial arts",
+     "keyword": "martial arts"
+    },
+    {
+     "id": "superheroes",
+     "name": "Superheroes",
+     "keyword": "superhero"
+    },
+    {
+     "id": "disaster",
+     "name": "Disasters",
+     "keyword": "disaster"
+    },
+    {
+     "id": "car-chases",
+     "name": "Fast cars",
+     "keyword": "car race"
+    },
+    {
+     "id": "revenge",
+     "name": "Revenge",
+     "keyword": "revenge"
+    }
+   ]
+  },
+  {
+   "id": "western",
+   "name": "Western",
+   "tmdb": [
+    37
+   ],
+   "branches": [
+    {
+     "id": "outlaws",
+     "name": "Outlaws",
+     "keyword": "outlaw"
+    },
+    {
+     "id": "lawmen",
+     "name": "Sheriffs and marshals",
+     "keyword": "sheriff"
+    },
+    {
+     "id": "cattle-ranches",
+     "name": "Cattle and ranches",
+     "keyword": "cowboy"
+    },
+    {
+     "id": "frontier",
+     "name": "Frontier life",
+     "keyword": "frontier"
+    },
+    {
+     "id": "singing-cowboys",
+     "name": "Singing cowboys",
+     "keyword": "singing cowboy"
+    },
+    {
+     "id": "spaghetti",
+     "name": "Spaghetti western",
+     "keyword": "spaghetti western"
+    },
+    {
+     "id": "native-american",
+     "name": "Native American stories",
+     "keyword": "native american"
+    }
+   ]
+  },
+  {
+   "id": "war",
+   "name": "War",
+   "tmdb": [
+    10752
+   ],
+   "branches": [
+    {
+     "id": "ww1",
+     "name": "First World War",
+     "keyword": "world war i"
+    },
+    {
+     "id": "ww2",
+     "name": "Second World War",
+     "keyword": "world war ii"
+    },
+    {
+     "id": "civil-war",
+     "name": "American Civil War",
+     "keyword": "american civil war"
+    },
+    {
+     "id": "revolution",
+     "name": "Revolutions",
+     "keyword": "revolution"
+    },
+    {
+     "id": "anti-war",
+     "name": "Anti-war",
+     "keyword": "anti war"
+    },
+    {
+     "id": "home-front",
+     "name": "Wartime messages",
+     "keyword": "home front"
+    },
+    {
+     "id": "air-war",
+     "name": "War in the air",
+     "keyword": "fighter pilot"
+    }
+   ]
+  },
+  {
+   "id": "history-and-biography",
+   "name": "History and biography",
+   "tmdb": [
+    36
+   ],
+   "branches": [
+    {
+     "id": "biography",
+     "name": "True lives",
+     "keyword": "biography"
+    },
+    {
+     "id": "ancient-world",
+     "name": "Ancient world",
+     "keyword": "ancient rome"
+    },
+    {
+     "id": "bible",
+     "name": "Bible stories",
+     "keyword": "bible"
+    },
+    {
+     "id": "middle-ages",
+     "name": "Middle Ages",
+     "keyword": "middle ages"
+    },
+    {
+     "id": "royalty",
+     "name": "Kings and queens",
+     "keyword": "royalty"
+    },
+    {
+     "id": "epic",
+     "name": "Epics",
+     "keyword": "epic"
+    },
+    {
+     "id": "early-events",
+     "name": "Moments in history",
+     "keyword": "historical event"
+    }
+   ]
+  },
+  {
+   "id": "music-and-dance",
+   "name": "Music and dance",
+   "tmdb": [
+    10402
+   ],
+   "branches": [
+    {
+     "id": "musical",
+     "name": "Musicals",
+     "keyword": "musical"
+    },
+    {
+     "id": "backstage",
+     "name": "Backstage musicals",
+     "keyword": "backstage"
+    },
+    {
+     "id": "jazz",
+     "name": "Jazz and blues",
+     "keyword": "jazz"
+    },
+    {
+     "id": "opera",
+     "name": "Opera and classical",
+     "keyword": "opera"
+    },
+    {
+     "id": "dance",
+     "name": "Dance",
+     "keyword": "dance"
+    },
+    {
+     "id": "rock",
+     "name": "Rock and pop",
+     "keyword": "rock and roll"
+    }
+   ]
+  },
+  {
+   "id": "animation",
+   "name": "Animation",
+   "tmdb": [
+    16
+   ],
+   "branches": [
+    {
+     "id": "classic-cartoons",
+     "name": "Classic cartoons",
+     "keyword": "cartoon"
+    },
+    {
+     "id": "animated-features",
+     "name": "Animated features",
+     "keyword": "animated feature"
+    },
+    {
+     "id": "stop-motion",
+     "name": "Stop motion and puppets",
+     "keyword": "stop motion"
+    },
+    {
+     "id": "soviet-animation",
+     "name": "Soviet animation",
+     "keyword": "soviet animation"
+    },
+    {
+     "id": "live-and-drawn",
+     "name": "Live action meets animation",
+     "keyword": "live action and animation"
+    },
+    {
+     "id": "early-animation",
+     "name": "Animation pioneers",
+     "keyword": "early animation"
+    },
+    {
+     "id": "open-animation",
+     "name": "Open-source films",
+     "keyword": "blender"
+    }
+   ]
+  },
+  {
+   "id": "documentary",
+   "name": "Documentary",
+   "tmdb": [
+    99
+   ],
+   "branches": [
+    {
+     "id": "nature",
+     "name": "Nature and animals",
+     "keyword": "nature"
+    },
+    {
+     "id": "city-films",
+     "name": "City symphonies",
+     "keyword": "city"
+    },
+    {
+     "id": "travel",
+     "name": "Travel and places",
+     "keyword": "travel"
+    },
+    {
+     "id": "education",
+     "name": "Classroom and public information",
+     "keyword": "educational"
+    },
+    {
+     "id": "first-films",
+     "name": "The first films",
+     "keyword": "early cinema"
+    },
+    {
+     "id": "industry",
+     "name": "Work and industry",
+     "keyword": "industry"
+    }
+   ]
+  },
+  {
+   "id": "family",
+   "name": "Family",
+   "tmdb": [
+    10751
+   ],
+   "branches": [
+    {
+     "id": "childrens",
+     "name": "For children",
+     "keyword": "children"
+    },
+    {
+     "id": "christmas",
+     "name": "Christmas",
+     "keyword": "christmas"
+    },
+    {
+     "id": "animals",
+     "name": "Animal stars",
+     "keyword": "animal"
+    },
+    {
+     "id": "child-stars",
+     "name": "Child stars and gangs",
+     "keyword": "child star"
+    },
+    {
+     "id": "storybook",
+     "name": "Storybook classics",
+     "keyword": "based on children's book"
+    }
+   ]
+  },
+  {
+   "id": "sport",
+   "name": "Sport",
+   "tmdb": [],
+   "branches": [
+    {
+     "id": "boxing",
+     "name": "Boxing",
+     "keyword": "boxing"
+    },
+    {
+     "id": "ball-games",
+     "name": "Football and baseball",
+     "keyword": "football"
+    },
+    {
+     "id": "racing",
+     "name": "Racing",
+     "keyword": "horse race"
+    },
+    {
+     "id": "wrestling",
+     "name": "Wrestling",
+     "keyword": "wrestling"
+    }
+   ]
+  },
+  {
+   "id": "experimental",
+   "name": "Experimental",
+   "tmdb": [],
+   "branches": [
+    {
+     "id": "surrealism",
+     "name": "Surrealism",
+     "keyword": "surrealism"
+    },
+    {
+     "id": "abstract",
+     "name": "Abstract and visual",
+     "keyword": "abstract"
+    },
+    {
+     "id": "expressionism",
+     "name": "German Expressionism",
+     "keyword": "german expressionism"
+    },
+    {
+     "id": "montage",
+     "name": "Soviet montage",
+     "keyword": "soviet montage"
+    },
+    {
+     "id": "independent",
+     "name": "Independent film",
+     "keyword": "independent film"
+    }
+   ]
+  }
+ ],
+ "moods": [
+  {
+   "id": "laugh",
+   "name": "Make me laugh",
+   "line": "Quick jokes and pratfalls",
+   "branches": [
+    "slapstick",
+    "screwball",
+    "farce",
+    "parody",
+    "buddy",
+    "satire",
+    "romantic-comedy"
+   ]
+  },
+  {
+   "id": "scare",
+   "name": "Scare me",
+   "line": "Best with the lights off",
+   "branches": [
+    "vampires",
+    "zombies",
+    "monsters",
+    "ghosts",
+    "occult",
+    "gothic",
+    "psychological-horror",
+    "giallo"
+   ]
+  },
+  {
+   "id": "edge",
+   "name": "Edge of the seat",
+   "line": "Chases, traps and close calls",
+   "branches": [
+    "manhunt",
+    "kidnapping",
+    "spy",
+    "heist",
+    "psychological-thriller",
+    "wrong-man",
+    "political-thriller",
+    "disaster"
+   ]
+  },
+  {
+   "id": "cry",
+   "name": "A good cry",
+   "line": "Bring tissues",
+   "branches": [
+    "tragic-romance",
+    "melodrama",
+    "family-drama",
+    "anti-war"
+   ]
+  },
+  {
+   "id": "love",
+   "name": "In love",
+   "line": "Romance, happy or not",
+   "branches": [
+    "romantic-comedy",
+    "period-romance",
+    "love-triangle",
+    "wartime-romance",
+    "tragic-romance"
+   ]
+  },
+  {
+   "id": "wonder",
+   "name": "Take me somewhere else",
+   "line": "Magic, moons and lost worlds",
+   "branches": [
+    "trick-films",
+    "fairy-tales",
+    "space",
+    "lost-worlds",
+    "magic",
+    "mythology",
+    "time-travel",
+    "exploration"
+   ]
+  },
+  {
+   "id": "dark",
+   "name": "Dark and stylish",
+   "line": "Shadows, rain and bad choices",
+   "branches": [
+    "film-noir",
+    "gangster",
+    "con-artists",
+    "expressionism",
+    "black-comedy"
+   ]
+  },
+  {
+   "id": "cosy",
+   "name": "Cosy",
+   "line": "Warm films for a slow evening",
+   "branches": [
+    "christmas",
+    "animals",
+    "storybook",
+    "childrens",
+    "comedy-drama",
+    "child-stars"
+   ]
+  },
+  {
+   "id": "strange",
+   "name": "Something strange",
+   "line": "You have not seen this before",
+   "branches": [
+    "surrealism",
+    "abstract",
+    "trick-films",
+    "exploitation",
+    "dreams",
+    "early-animation"
+   ]
+  },
+  {
+   "id": "think",
+   "name": "Make me think",
+   "line": "Films that stay with you",
+   "branches": [
+    "social-drama",
+    "satire",
+    "dystopia",
+    "revolution",
+    "courtroom",
+    "biography",
+    "anti-war"
+   ]
+  },
+  {
+   "id": "sing",
+   "name": "Sing along",
+   "line": "Songs, dancers and bands",
+   "branches": [
+    "musical",
+    "backstage",
+    "jazz",
+    "dance",
+    "rock",
+    "opera"
+   ]
+  },
+  {
+   "id": "ride",
+   "name": "Ride out",
+   "line": "Horses, swords and open sea",
+   "branches": [
+    "outlaws",
+    "lawmen",
+    "frontier",
+    "swashbucklers",
+    "pirates",
+    "sea",
+    "treasure",
+    "cattle-ranches"
+   ]
+  }
+ ]
+}

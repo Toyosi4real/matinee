@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { test } from 'node:test'
+import { browse, emptyQuery, fromParams, score, toParams, toggle, arrange } from '../lib/browse.ts'
+import { pairFor } from '../lib/double-bill.ts'
+import { clock, runtime, toCard, type Film } from '../lib/film.ts'
+import { fill, read, valid } from '../lib/my-sources.ts'
+import { lines } from '../lib/poster.ts'
+import { alike, recommend } from '../lib/recommend.ts'
+import { target } from '../lib/room.ts'
+import { findScenes, plain, type Script } from '../lib/scenes.ts'
+import { stillUrl } from '../lib/still.ts'
+import { parse, unfinished } from '../lib/store.ts'
+
+const films = JSON.parse(fs.readFileSync(new URL('../data/films.json', import.meta.url), 'utf8')) as Film[]
+const cards = films.map(toCard)
+const names = (_: string, v: string): string => v
+
+test('the catalogue is whole: every film can be played and has a unique id', () => {
+  assert.ok(films.length > 3000)
+  assert.equal(new Set(films.map((f) => f.id)).size, films.length)
+  for (const f of films) { assert.match(f.id, /^Q\d+$/); assert.ok(f.video.sizes.length > 0 || f.video.original, f.title); assert.ok(f.video.seconds > 0, f.title) }
+})
+
+test('filters combine, and the counts beside each choice are the counts you get', () => {
+  const horror = browse(cards, toggle(emptyQuery(), 'genre', 'horror'))
+  assert.ok(horror.total > 50 && horror.films.every((f) => f.genres.includes('horror')))
+  const [decade, count] = [...horror.counts.decade].sort((a, b) => b[1] - a[1])[0]!
+  const narrowed = browse(cards, toggle(toggle(emptyQuery(), 'genre', 'horror'), 'decade', decade))
+  assert.equal(narrowed.total, count)
+  // Two choices in one group widen the list; choices in different groups narrow it.
+  const either = browse(cards, toggle(toggle(emptyQuery(), 'genre', 'horror'), 'genre', 'western'))
+  assert.ok(either.total > horror.total)
+})
+
+test('every sort order is really in order', () => {
+  const by = (sort: 'newest' | 'oldest' | 'longest' | 'shortest' | 'az') => browse(cards, { ...emptyQuery(), sort }).films
+  const rising = (list: number[]): boolean => list.every((v, i) => i === 0 || list[i - 1]! <= v)
+  assert.ok(rising(by('oldest').map((f) => f.year)))
+  assert.ok(rising(by('newest').map((f) => -f.year)))
+  assert.ok(rising(by('shortest').map((f) => f.minutes)))
+  assert.ok(rising(by('longest').map((f) => -f.minutes)))
+  assert.equal(by('az').length, cards.length)
+  const a = browse(cards, { ...emptyQuery(), sort: 'surprise', seed: 7 }).films.slice(0, 20).map((f) => f.id)
+  assert.deepEqual(a, browse(cards, { ...emptyQuery(), sort: 'surprise', seed: 7 }).films.slice(0, 20).map((f) => f.id))
+  assert.notDeepEqual(a, browse(cards, { ...emptyQuery(), sort: 'surprise', seed: 8 }).films.slice(0, 20).map((f) => f.id))
+})
+
+test('a search finds a film by title, with or without accents, and a link keeps the whole query', () => {
+  const nosferatu = cards.find((f) => f.title === 'Nosferatu')!
+  assert.ok(score(nosferatu, 'nosferatu') > 0 && score(nosferatu, 'NOSFÉRATU') > 0)
+  assert.equal(score(nosferatu, 'zzzz qqqq'), 0)
+  const q = { ...toggle(toggle(emptyQuery(), 'genre', 'comedy'), 'decade', '1920'), text: 'keaton', sort: 'oldest' as const, arrange: 'decade' as const }
+  const back = fromParams(new URLSearchParams(toParams(q)))
+  assert.deepEqual({ ...back, seed: 0 }, { ...q, seed: 0 })
+  assert.ok(arrange(browse(cards, q).films, 'decade').every((s) => s.films.length > 0))
+})
+
+test('suggestions say why, never repeat what was watched, and avoid what was disliked', () => {
+  const nosferatu = cards.find((f) => f.title === 'Nosferatu')!
+  const picks = recommend(cards, { liked: [nosferatu.id], disliked: [], watched: [nosferatu.id] }, names, 12)
+  assert.equal(picks.length, 12)
+  assert.ok(picks.every((p) => p.film.id !== nosferatu.id && p.because.film.id === nosferatu.id && p.because.share.length > 0))
+  const without = recommend(cards, { liked: [nosferatu.id], disliked: [picks[0]!.film.id], watched: [] }, names, 12)
+  assert.ok(without.every((p) => p.film.id !== picks[0]!.film.id))
+  assert.ok(alike(cards, nosferatu, names, 6).every((p) => p.film.id !== nosferatu.id))
+  assert.deepEqual(recommend(cards, { liked: [], disliked: [], watched: [] }, names), [])
+})
+
+test('saved data survives rubbish in storage', () => {
+  for (const bad of [null, '', '{', '[]', '{"likes":5,"history":"x"}', '{"history":[{"id":1}]}']) { const s = parse(bad); assert.ok(Array.isArray(s.history) && Array.isArray(s.liked ?? [])) }
+  assert.deepEqual(unfinished({ ...parse(null), history: [{ id: 'Q1', seconds: 300, length: 3000, at: 1 }, { id: 'Q2', seconds: 2990, length: 3000, at: 1 }, { id: 'Q3', seconds: 5, length: 3000, at: 1 }] } as never).map((h) => h.id), ['Q1'])
+})
+
+test('small helpers', () => {
+  assert.equal(runtime(45), '45 min'); assert.equal(runtime(120), '2 h'); assert.equal(runtime(92), '1 h 32 min')
+  assert.equal(clock(75), '1:15'); assert.equal(clock(3725), '1:02:05')
+  assert.ok(lines('The Cabinet of Dr. Caligari').length <= 4 && lines('The Cabinet of Dr. Caligari').join(' ') === 'The Cabinet of Dr. Caligari')
+  assert.equal(stillUrl('A b.webm', 12, 500), 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/A_b.webm/500px-seek%3D12-A_b.webm.jpg')
+})
+
+test('a room clock: everyone works out the same moment', () => {
+  const s = { film: 'Q1', playing: true, position: 40, at: 10_000, by: '', holding: false }
+  assert.equal(target(s, 0, 12_000), 42)
+  assert.equal(target(s, 500, 11_500), 42) // a clock half a second behind the server
+  assert.equal(target({ ...s, playing: false }, 0, 99_000), 40)
+  assert.equal(target(s, 0, 5_000), 40) // never before the moment it was started from
+})
+
+const script: Script = { lang: 'en', lines: [[10, 'Good evening.'], [14, 'I never drink…'], [17, 'wine.'], [60, 'Listen to them, children of the night.'], [64, 'What music they make!'], [300, 'The night is young']] }
+test('scene search finds what is said, across split subtitles, and puts the exact words first', () => {
+  assert.equal(plain('  Élan — vital!  '), 'elan vital')
+  const found = findScenes([['Q1', script]], 'children of the night')
+  assert.equal(found[0]!.seconds, 58); assert.ok(found[0]!.exact); assert.equal(found[0]!.after, 'What music they make!')
+  const split = findScenes([['Q1', script]], 'never drink wine')
+  assert.equal(split.length, 1); assert.equal(split[0]!.seconds, 12); assert.match(split[0]!.text, /drink… wine/)
+  assert.deepEqual(findScenes([['Q1', script]], 'zeppelin'), [])
+  assert.deepEqual(findScenes([['Q1', script]], 'a'), [])
+  assert.equal(findScenes([['Q1', script], ['Q2', script]], 'night', { each: 1 }).length, 2)
+})
+
+test('a double bill prefers a shared person, then shared kinds of film', () => {
+  const chaplin = cards.find((f) => f.directors.includes('Charlie Chaplin') && f.minutes >= 45)!
+  const byPerson = pairFor(cards, { genres: ['horror'], people: ['charlie chaplin'] }, (g) => g)!
+  assert.ok([...byPerson.film.directors, ...byPerson.film.cast].includes('Charlie Chaplin')); assert.match(byPerson.why, /Charlie Chaplin/)
+  const byKind = pairFor(cards, { genres: ['western'], people: [] }, (g) => g)!
+  assert.ok(byKind.film.genres.includes('western') && byKind.film.minutes >= 45)
+  assert.equal(pairFor(cards, { genres: [], people: [], ids: [chaplin.id] }, (g) => g)!.film.id, chaplin.id)
+  assert.equal(pairFor(cards, { genres: ['no-such-genre'], people: [] }, (g) => g), null)
+})
+
+test('a source somebody adds must be a real web address and cannot carry a script', () => {
+  assert.ok(valid('https://example.com/search?q={title}')); assert.ok(valid('http://192.168.1.20:8096/web/#/search?query={title}'))
+  for (const bad of ['javascript:alert(1)', 'data:text/html,x', 'http://example.com/x', 'ftp://example.com', 'not a link', '']) assert.equal(valid(bad), false, bad)
+  assert.equal(fill('https://e.com/s?q={title}&y={year}', 'M & Ms: "A" Film', 1931), 'https://e.com/s?q=M%20%26%20Ms%3A%20%22A%22%20Film&y=1931')
+  assert.deepEqual(read('[{"name":"A","url":"https://a.example/{title}"},{"name":"B","url":"javascript:1"},{"name":5,"url":"https://c.example"}]'), [{ name: 'A', url: 'https://a.example/{title}' }])
+  assert.deepEqual(read('{'), [])
+})

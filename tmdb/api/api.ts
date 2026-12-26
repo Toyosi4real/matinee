@@ -1,4 +1,13 @@
-import apiConfig from "./config"
+import apiConfig, { hasKey } from "./config"
+
+/** `status` 0 means that no key has been set up yet. */
+export class TmdbError extends Error {
+  readonly status: number
+  constructor(status: number) {
+    super(status === 0 ? "No TMDB key" : `TMDB answered with ${status}`)
+    this.status = status
+  }
+}
 
 type FetcherOptions = {
   endpoint: string
@@ -67,20 +76,19 @@ const fetcher: Fetcher = async ({ endpoint, params }, init) => {
   const _params = createSearchParams(sanitizedParams)
   const _headers = createHeaders(init)
 
-  const _init = {
-    ...init,
-    next: { revalidate: 0, ...init?.next },
-    headers: _headers,
-  }
+  if (!hasKey) throw new TmdbError(0)
 
   const url = `${apiConfig.baseUrl}/${endpoint}?${_params}`
-  const response = await fetch(url, _init)
-
-  // if (!response.ok) {
-  //   throw new Error(
-  //     `API request failed with status ${response.status}: ${response.statusText}`
-  //   )
-  // }
+  const response = await fetch(url, {
+    ...init,
+    signal: init?.signal ?? AbortSignal.timeout(10_000),
+    // Film facts change slowly. An hour in the cache keeps pages fast and stays far below TMDB's limits.
+    next: { revalidate: 3600, ...init?.next },
+    headers: _headers,
+  }).catch(() => {
+    throw new TmdbError(503)
+  })
+  if (!response.ok) throw new TmdbError(response.status)
 
   return await response.json()
 }

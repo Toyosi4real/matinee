@@ -1,0 +1,81 @@
+'use client'
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+export const ROOMS = process.env.NEXT_PUBLIC_ROOMS ?? ''
+export interface RoomState { film: string; playing: boolean; position: number; at: number; by: string; holding: boolean }
+export interface Person { id: number; name: string; ready: boolean }
+export interface ChatLine { name: string; text: string; film: number; at: number }
+export interface Echo { t: number; k: string }
+export interface Burst extends Echo { name: string; n: number }
+export type Status = 'connecting' | 'open' | 'again' | 'full' | 'gone'
+interface Message { type: string; state?: RoomState; people?: Person[]; chat?: ChatLine[]; you?: number; sent?: number; now?: number; echo?: Echo; name?: string }
+
+/** Where the film should be right now, given the room's state and how far our clock is from the server's. */
+export const target = (s: RoomState, offset: number, now = Date.now()): number => (s.playing ? s.position + Math.max(0, now + offset - s.at) / 1000 : s.position)
+
+export interface Room {
+  status: Status; state: RoomState | null; people: Person[]; chat: ChatLine[]; you: number; offset: number; burst: Burst | null
+  play: (position: number) => void; pause: (position: number) => void; seek: (position: number) => void; stalled: () => void; ready: () => void; say: (text: string) => void; react: (kind: string) => void
+}
+
+export function useRoom(code: string, name: string | null): Room {
+  const [status, setStatus] = useState<Status>('connecting')
+  const [state, setState] = useState<RoomState | null>(null)
+  const [people, setPeople] = useState<Person[]>([])
+  const [chat, setChat] = useState<ChatLine[]>([])
+  const [you, setYou] = useState(0)
+  const [offset, setOffset] = useState(0)
+  const [burst, setBurst] = useState<Burst | null>(null)
+  const count = useRef(0)
+  const socket = useRef<WebSocket | null>(null)
+  const best = useRef(Infinity)
+
+  useEffect(() => {
+    if (!name || !ROOMS) return
+    let closed = false
+    let tries = 0
+    let again: ReturnType<typeof setTimeout>
+    let ping: ReturnType<typeof setInterval>
+    const open = (): void => {
+      const ws = new WebSocket(`${ROOMS.replace(/^http/, 'ws')}/rooms/${encodeURIComponent(code)}/live?name=${encodeURIComponent(name)}`)
+      socket.current = ws
+      const beat = (): void => { if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'ping', sent: performance.now() })) }
+      ws.onopen = () => { tries = 0; best.current = Infinity; beat(); setTimeout(beat, 400); setTimeout(beat, 1200); ping = setInterval(beat, 5000) }
+      ws.onmessage = (e) => {
+        let m: Message
+        try { m = JSON.parse(String(e.data)) as Message } catch { return }
+        if (m.type === 'welcome') { setStatus('open'); setYou(m.you ?? 0); setChat(m.chat ?? []); if (best.current === Infinity && m.now) setOffset(m.now - Date.now()) }
+        if (m.type === 'pong' && m.sent !== undefined && m.now) {
+          // The quickest answer gives the truest reading of the server's clock.
+          const trip = performance.now() - m.sent
+          if (trip < best.current) { best.current = trip; setOffset(m.now + trip / 2 - Date.now()) }
+        }
+        if (m.type === 'react' && m.echo) setBurst({ ...m.echo, name: m.name ?? '', n: ++count.current })
+        if (m.state) setState(m.state)
+        if (m.people) setPeople(m.people)
+        if (m.type === 'chat' && m.chat) setChat((c) => [...c, ...m.chat!].slice(-100))
+      }
+      ws.onclose = (e) => {
+        clearInterval(ping)
+        if (closed) return
+        if (e.code === 4001) { setStatus('full'); return }
+        // The room may have closed, or the connection dropped. Asking the server tells the two apart.
+        void fetch(`${ROOMS}/rooms/${encodeURIComponent(code)}`).then((r) => {
+          if (closed) return
+          if (r.status === 404) { setStatus('gone'); return }
+          setStatus('again'); again = setTimeout(open, Math.min(8000, 800 * 2 ** tries++))
+        }, () => { if (!closed) { setStatus('again'); again = setTimeout(open, Math.min(8000, 800 * 2 ** tries++)) } })
+      }
+    }
+    open()
+    return () => { closed = true; clearTimeout(again); clearInterval(ping); socket.current?.close() }
+  }, [code, name])
+
+  const send = useCallback((m: object): void => { if (socket.current?.readyState === 1) socket.current.send(JSON.stringify(m)) }, [])
+  return {
+    status, state, people, chat, you, offset, burst,
+    play: useCallback((position) => send({ type: 'play', position }), [send]), pause: useCallback((position) => send({ type: 'pause', position }), [send]),
+    seek: useCallback((position) => send({ type: 'seek', position }), [send]), stalled: useCallback(() => send({ type: 'stalled' }), [send]),
+    ready: useCallback(() => send({ type: 'ready' }), [send]), say: useCallback((text) => send({ type: 'chat', text }), [send]), react: useCallback((kind) => send({ type: 'react', text: kind }), [send]),
+  }
+}

@@ -1,0 +1,134 @@
+'use client'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
+import { score } from '@/lib/browse'
+import { loadCatalogue, type Catalogue } from '@/lib/cards'
+import { Close, Grid, Home, Mic, Reel, Search, Shelf, Star, Sun } from './icons'
+import { Still } from './still'
+
+const NAV = [
+  { href: '/', name: 'Home', icon: Home }, { href: '/browse', name: 'Free films', icon: Grid }, { href: '/categories', name: 'Categories', icon: Shelf },
+  { href: '/new', name: 'New and TV', icon: Star }, { href: '/moments', name: 'Moments', icon: Reel }, { href: '/library', name: 'My library', icon: Shelf },
+]
+const active = (path: string, href: string): boolean => (href === '/' ? path === '/' : path.startsWith(href))
+
+interface Listener { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void }
+
+function SearchBox() {
+  const router = useRouter()
+  const [text, setText] = useState('')
+  const [open, setOpen] = useState(false)
+  const [data, setData] = useState<Catalogue | null>(null)
+  const [at, setAt] = useState(-1)
+  const [listening, setListening] = useState(false)
+  const [canListen, setCanListen] = useState(false)
+  const box = useRef<HTMLFormElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const ear = useRef<Listener | null>(null)
+  const path = usePathname()
+
+  useEffect(() => { setCanListen('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) }, [])
+  useEffect(() => { setOpen(false) }, [path])
+  useEffect(() => {
+    const key = (e: KeyboardEvent): void => {
+      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))
+      if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey) { e.preventDefault(); input.current?.focus() }
+    }
+    const away = (e: PointerEvent): void => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    addEventListener('keydown', key); addEventListener('pointerdown', away)
+    return () => { removeEventListener('keydown', key); removeEventListener('pointerdown', away) }
+  }, [])
+
+  const found = data && text.trim().length > 1
+    ? data.films.map((f) => ({ f, s: score(f, text) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 6).map((x) => x.f) : []
+  const go = (q: string): void => { if (q.trim()) { setOpen(false); input.current?.blur(); router.push(`/search?q=${encodeURIComponent(q.trim())}`) } }
+
+  const listen = (): void => {
+    if (listening) { ear.current?.stop(); return }
+    const Make = (window as unknown as Record<string, new () => Listener>).SpeechRecognition ?? (window as unknown as Record<string, new () => Listener>).webkitSpeechRecognition
+    if (!Make) return
+    const r = new Make()
+    r.lang = navigator.language; r.interimResults = true
+    r.onresult = (e) => {
+      const said = Array.from(e.results).map((x) => x[0]!.transcript).join(' ').replace(/[.?!]$/, '')
+      setText(said); setOpen(true)
+      if (e.results[e.results.length - 1]!.isFinal) go(said)
+    }
+    r.onend = r.onerror = () => setListening(false)
+    ear.current = r
+    try { r.start(); setListening(true); void loadCatalogue().then(setData, () => undefined) } catch { setListening(false) }
+  }
+
+  return (
+    <form className="search" ref={box} role="search" onSubmit={(e) => { e.preventDefault(); const pick = found[at]; if (pick) router.push(`/film/${pick.id}`); else go(text) }}>
+      <Search width={17} height={17} />
+      <input ref={input} value={text} placeholder={listening ? 'Listening…' : 'Search films, people, genres'} aria-label="Search" autoComplete="off" spellCheck={false}
+        onFocus={() => { setOpen(true); void loadCatalogue().then(setData, () => undefined) }}
+        onChange={(e) => { setText(e.target.value); setOpen(true); setAt(-1) }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') { setOpen(false); e.currentTarget.blur() }
+          if (e.key === 'ArrowDown') { e.preventDefault(); setAt((n) => Math.min(found.length - 1, n + 1)) }
+          if (e.key === 'ArrowUp') { e.preventDefault(); setAt((n) => Math.max(-1, n - 1)) }
+        }} />
+      {text && <button type="button" className="search-x" aria-label="Clear search" onClick={() => { setText(''); input.current?.focus() }}><Close width={15} height={15} /></button>}
+      {canListen && <button type="button" className={`search-mic${listening ? ' on' : ''}`} aria-label={listening ? 'Stop listening' : 'Search by voice'} aria-pressed={listening} onClick={listen}><Mic width={17} height={17} /></button>}
+      {!text && !listening && <kbd>/</kbd>}
+      {open && found.length > 0 && (
+        <div className="search-drop">
+          {found.map((f, i) => (
+            <Link key={f.id} href={`/film/${f.id}`} className={i === at ? 'at' : ''} onClick={() => setOpen(false)}>
+              <span className="search-pic"><Still film={f} width={330} eager /></span>
+              <span><b>{f.title}</b><small>{[f.year, f.directors[0]].filter(Boolean).join(' · ')}</small></span>
+            </Link>
+          ))}
+          <button type="submit" className="search-all" onClick={() => setAt(-1)}>See everything for “{text.trim()}”</button>
+        </div>
+      )}
+    </form>
+  )
+}
+
+function Theme() {
+  const flip = (): void => {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'
+    document.documentElement.dataset.theme = next
+    try { localStorage.setItem('matinee-theme', next) } catch { /* private mode */ }
+  }
+  return <button type="button" className="round" onClick={flip} aria-label="Switch between light and dark"><Sun /></button>
+}
+
+export function Shell({ children }: { children: React.ReactNode }) {
+  const path = usePathname()
+  const bare = path.startsWith('/moments')
+  const [down, setDown] = useState(false)
+  useEffect(() => {
+    const look = (): void => setDown(scrollY > 60)
+    look()
+    addEventListener('scroll', look, { passive: true })
+    return () => removeEventListener('scroll', look)
+  }, [path])
+  return (
+    <>
+      <a href="#main" className="skip">Skip to content</a>
+      <header className={`top${bare ? ' over' : ''}${down ? ' down' : ''}`}>
+        <Link href="/" className="logo" aria-label="Matinee, home"><i /><span>Matinee</span></Link>
+        <nav aria-label="Main">
+          {NAV.slice(1).map((n) => <Link key={n.href} href={n.href} aria-current={active(path, n.href) ? 'page' : undefined}>{n.name}</Link>)}
+        </nav>
+        <SearchBox />
+        <Theme />
+      </header>
+      <main id="main">{children}</main>
+      {!bare && (
+        <footer className="foot">
+          <p><b>Every film here is free to show.</b> The films are hosted by <a href="https://commons.wikimedia.org" rel="noreferrer">Wikimedia Commons</a>, which checks the copyright of each one. Film facts come from <a href="https://www.wikidata.org" rel="noreferrer">Wikidata</a> and summaries from <a href="https://en.wikipedia.org" rel="noreferrer">Wikipedia</a> (CC BY-SA 4.0).</p>
+          <p>Information about new films and television is supplied by <a href="https://www.themoviedb.org" rel="noreferrer">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        </footer>
+      )}
+      <nav className="tabs" aria-label="Main">
+        {[NAV[0]!, NAV[1]!, NAV[2]!, NAV[4]!, NAV[5]!].map((n) => <Link key={n.href} href={n.href} aria-current={active(path, n.href) ? 'page' : undefined}><n.icon /><span>{n.name.replace('Free films', 'Films').replace('My library', 'Library')}</span></Link>)}
+      </nav>
+    </>
+  )
+}
