@@ -177,7 +177,7 @@ img, video, svg { display: block; }
 .hero-pic video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s; }
 .hero-pic video.in { opacity: 1; }
 .hero-pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(7 6 14 / .88) 0%, rgb(7 6 14 / .5) 38%, #0000 68%), linear-gradient(0deg, var(--bg) 0%, rgb(7 6 14 / .35) 26%, #0000 52%, rgb(7 6 14 / .5) 100%); }
-[data-theme='light'] .hero-pic::after { background: linear-gradient(90deg, rgb(7 6 14 / .86) 0%, rgb(7 6 14 / .5) 38%, #0000 68%), linear-gradient(0deg, var(--bg) 0%, rgb(7 6 14 / .6) 9%, rgb(7 6 14 / .3) 30%, #0000 52%, rgb(7 6 14 / .5) 100%); }
+[data-theme='light'] .hero-pic::after { background: linear-gradient(90deg, rgb(7 6 14 / .86) 0%, rgb(7 6 14 / .5) 38%, #0000 68%), linear-gradient(0deg, rgb(7 6 14 / .92) 0%, rgb(7 6 14 / .55) 16%, rgb(7 6 14 / .25) 34%, #0000 52%, rgb(7 6 14 / .5) 100%); }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 .hero-text { position: relative; display: grid; gap: 14px; padding-bottom: 26px; animation: rise .7s .1s both; }
@@ -445,9 +445,9 @@ body:has(.moments) { padding-bottom: 0; overflow: hidden; background: #000; }
 @keyframes settle { from { opacity: 0; transform: translateY(10px); } }
 .hero.new::before { content: ''; position: absolute; inset: auto -10% -30% -10%; height: 60%; background: radial-gradient(50% 60% at 22% 60%, rgb(200 255 62 / .10), #0000 70%), radial-gradient(40% 60% at 80% 70%, rgb(255 79 163 / .10), #0000 70%); z-index: 1; pointer-events: none; }
 .hero-text, .hero-dots { z-index: 2; }
-main > *, .wrap > section { animation: fade .45s both; }
+main > * { animation: fade .45s; }
 @supports (animation-timeline: view()) {
-  .row, .moods, .sources, .scene-search { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 38%; }
+  .row, .moods { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 38%; }
   @keyframes reveal { from { opacity: 0; transform: translateY(26px); } }
 }
 ::selection { background: var(--accent); color: var(--on-accent); }
@@ -467,3 +467,15 @@ main > *, .wrap > section { animation: fade .45s both; }
 .bill-old { height: 118px; } .bill-old .still { width: 100%; height: 100%; aspect-ratio: auto; }
 .sources + .bill, .bill { margin-block: 28px; }
 .sources details.more { margin-top: 10px; } .sources details.more ol { margin-top: 10px; }
+
+/* Phones and the light theme: fixes from looking at every page */
+@media (max-width: 640px) {
+  .p-resume { left: 8px; right: 8px; top: 8px; bottom: auto; text-align: center; font-size: 12.5px; }
+  .p-big { width: 68px; height: 68px; } .p-big svg { width: 28px; height: 28px; }
+  .film-more .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+  .scene { padding: 12px 14px; gap: 12px; } .scene q { font-size: 15px; }
+}
+/* Moments is a dark room whatever the theme, so its bars are dark too. */
+body:has(.moments) { --bg: #0c0b14; --bg2: #14121f; --bg3: #1e1b2e; --bg4: #2b2740; --line: rgb(214 208 255 / .1); --line2: rgb(214 208 255 / .2); --ink: #eeecf8; --ink2: #aba6c4; --ink3: #7d7899; --accent-text: #c8ff3e; --glass: rgb(12 11 20 / .78); background: #000; color-scheme: dark; }
+[data-theme='light'] .hero { --bg: #0c0b14; }
+.scene mark { background: none; color: var(--accent-text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }

@@ -59,7 +59,7 @@ def lines(text: str) -> list[list]:
 def main() -> None:
     films = json.loads((ROOT / "data/films.json").read_text())
     scenes = {}
-    for film in films:
+    for film in (reversed(films) if "--reverse" in sys.argv else films):
         tracks = film["video"].get("subtitles") or []
         if not tracks:
             continue
@@ -68,6 +68,8 @@ def main() -> None:
         if len(found) >= 3:
             scenes[film["id"]] = {"lang": track["lang"], "lines": found}
             print(len(scenes), film["title"], len(found), flush=True)
+    if "--reverse" in sys.argv:  # a helper run only fills the cache
+        return
     (ROOT / "data/scenes.json").write_text(json.dumps(scenes, ensure_ascii=False, separators=(",", ":")))
     print("Done.", len(scenes), "films,", sum(len(s["lines"]) for s in scenes.values()), "lines")
 

@@ -68,6 +68,14 @@ export function Player({ film, room, autoPlay, startAt }: { film: Film; room?: R
     }
   }, [film, tracks, startAt])
 
+  // A moment picked from the scene search, while this film is already open.
+  useEffect(() => {
+    const v = video.current
+    if (!v || startAt === undefined || roomRef.current || v.readyState === 0 || Math.abs(v.currentTime - startAt) < 1) return
+    v.currentTime = startAt
+    v.play().catch(() => undefined)
+  }, [startAt])
+
   // Changing the version keeps the place in the film.
   useEffect(() => {
     const v = video.current

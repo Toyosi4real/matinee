@@ -3,7 +3,7 @@ export type Line = [seconds: number, text: string]
 export interface Script { lang: string; lines: Line[] }
 export interface Scene { film: string; seconds: number; text: string; before: string; after: string; exact: boolean }
 
-export const plain = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+export const plain = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 /**
  * Lines that contain every word asked for. A sentence is often split over two subtitles, so each line is also read together
@@ -35,4 +35,11 @@ export function findScenes(scripts: Iterable<[string, Script]>, query: string, {
     found.push(...mine.sort((a, b) => b.score - a.score || a.seconds - b.seconds).slice(0, each))
   }
   return found.sort((a, b) => b.score - a.score).slice(0, most).map(({ score: _, ...scene }) => scene)
+}
+
+/** The quote cut into pieces, so the words that were asked for can be marked. */
+export function marked(text: string, query: string): { text: string; hit: boolean }[] {
+  const words = plain(query).split(' ').filter((w) => w.length > 1)
+  if (words.length === 0) return [{ text, hit: false }]
+  return text.split(/([\p{L}\p{N}'’]+)/u).filter(Boolean).map((piece) => ({ text: piece, hit: words.some((w) => plain(piece).startsWith(w)) }))
 }

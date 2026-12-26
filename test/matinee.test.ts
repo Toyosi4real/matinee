@@ -8,7 +8,7 @@ import { fill, read, valid } from '../lib/my-sources.ts'
 import { lines } from '../lib/poster.ts'
 import { alike, recommend } from '../lib/recommend.ts'
 import { target } from '../lib/room.ts'
-import { findScenes, plain, type Script } from '../lib/scenes.ts'
+import { findScenes, marked, plain, type Script } from '../lib/scenes.ts'
 import { stillUrl } from '../lib/still.ts'
 import { parse, unfinished } from '../lib/store.ts'
 
@@ -94,6 +94,8 @@ test('scene search finds what is said, across split subtitles, and puts the exac
   assert.equal(found[0]!.seconds, 58); assert.ok(found[0]!.exact); assert.equal(found[0]!.after, 'What music they make!')
   const split = findScenes([['Q1', script]], 'never drink wine')
   assert.equal(split.length, 1); assert.equal(split[0]!.seconds, 12); assert.match(split[0]!.text, /drink… wine/)
+  assert.equal(findScenes([['Q1', { lang: 'en', lines: [[5, "They're coming to get you, Barbara!"]] }]], 'theyre coming').length, 1)
+  assert.deepEqual(marked('I never drink… wine.', 'drink wine').filter((p) => p.hit).map((p) => p.text), ['drink', 'wine'])
   assert.deepEqual(findScenes([['Q1', script]], 'zeppelin'), [])
   assert.deepEqual(findScenes([['Q1', script]], 'a'), [])
   assert.equal(findScenes([['Q1', script], ['Q2', script]], 'night', { each: 1 }).length, 2)

@@ -2,15 +2,15 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { clock } from '@/lib/film'
-import type { Scene } from '@/lib/scenes'
+import { marked, type Scene } from '@/lib/scenes'
 import { Play, Search } from './icons'
 
 /** One moment of a film: what is said, and a way straight to it. */
-export function SceneLine({ scene, title }: { scene: Scene; title?: string }) {
+export function SceneLine({ scene, title, q = '' }: { scene: Scene; title?: string; q?: string }) {
   return (
     <Link href={`/film/${scene.film}?t=${scene.seconds}&play=1`} className="scene">
       <span className="scene-go"><Play width={16} height={16} /><time>{clock(scene.seconds)}</time></span>
-      <span className="scene-said">{scene.before && <small>{scene.before}</small>}<q>{scene.text}</q>{scene.after && <small>{scene.after}</small>}</span>
+      <span className="scene-said">{scene.before && <small>{scene.before}</small>}<q>{marked(scene.text, q).map((p, i) => (p.hit ? <mark key={i}>{p.text}</mark> : p.text))}</q>{scene.after && <small>{scene.after}</small>}</span>
       {title && <b>{title}</b>}
     </Link>
   )
@@ -32,7 +32,7 @@ export function SceneSearch({ film }: { film: string }) {
     <section className="scene-search">
       <h2 className="sub">Find a moment</h2>
       <label className="scene-box"><Search width={18} height={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type something that is said in this film" aria-label="Search inside this film" maxLength={120} /></label>
-      {scenes && (scenes.length === 0 ? <p className="muted">Nobody says that in this film.</p> : <div className="scenes">{scenes.map((s) => <SceneLine key={s.seconds} scene={s} />)}</div>)}
+      {scenes && (scenes.length === 0 ? <p className="muted">Nobody says that in this film.</p> : <div className="scenes">{scenes.map((s) => <SceneLine key={s.seconds} scene={s} q={q} />)}</div>)}
     </section>
   )
 }
