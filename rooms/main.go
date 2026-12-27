@@ -67,6 +67,18 @@ func (h *Hub) find(code string) *Room {
 	return h.rooms[strings.ToUpper(code)]
 }
 
+// parseOrigins reads the -origins list. A browser sends an origin with no spaces and no closing slash,
+// so "http://a.test/, http://b.test" has to be tidied or neither website would ever match.
+func parseOrigins(list string) []string {
+	var origins []string
+	for _, o := range strings.Split(list, ",") {
+		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" {
+			origins = append(origins, o)
+		}
+	}
+	return origins
+}
+
 func (h *Hub) allowed(origin string) bool {
 	for _, o := range h.origins {
 		if o == origin {
@@ -206,7 +218,7 @@ func main() {
 	origins := flag.String("origins", "http://localhost:4800", "websites that may connect, separated by commas")
 	keep := flag.String("echoes", "", "file that remembers reactions between runs (none: they last until the server stops)")
 	flag.Parse()
-	hub := NewHub(strings.Split(*origins, ","))
+	hub := NewHub(parseOrigins(*origins))
 	hub.echoes = NewEchoes(*keep)
 	defer hub.echoes.Save()
 	server := &http.Server{Addr: *addr, Handler: hub.Handler(), ReadHeaderTimeout: 5 * time.Second}

@@ -255,3 +255,15 @@ func TestEchoesKeepOnlyTheNewest(t *testing.T) {
 		t.Fatalf("want the newest %d starting at 50, got %d starting at %v", maxEchoes, len(list), list[0].T)
 	}
 }
+
+func TestTheListOfWebsitesForgivesSpacesAndSlashes(t *testing.T) {
+	hub := NewHub(parseOrigins(" http://localhost:4800/ , http://127.0.0.1:4800,, "))
+	if len(hub.origins) != 2 {
+		t.Fatalf("want two websites, got %q", hub.origins)
+	}
+	for origin, want := range map[string]bool{"http://localhost:4800": true, "http://127.0.0.1:4800": true, "http://evil.test": false, "": false} {
+		if hub.allowed(origin) != want {
+			t.Errorf("allowed(%q) = %v, want %v", origin, !want, want)
+		}
+	}
+}
