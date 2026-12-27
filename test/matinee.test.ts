@@ -98,6 +98,8 @@ test('small helpers', () => {
   assert.equal(runtime(45), '45 min'); assert.equal(runtime(120), '2 h'); assert.equal(runtime(92), '1 h 32 min')
   assert.equal(clock(75), '1:15'); assert.equal(clock(3725), '1:02:05')
   assert.ok(lines('The Cabinet of Dr. Caligari').length <= 4 && lines('The Cabinet of Dr. Caligari').join(' ') === 'The Cabinet of Dr. Caligari')
+  const long = lines('The Dover Boys at Pimento University or The Rivals of Roquefort Hall')
+  assert.equal(long.length, 6); assert.equal(long.at(-1), 'Roquefort…') // cut short, and it says so
   assert.equal(stillUrl('A b.webm', 12, 500), 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/A_b.webm/500px-seek%3D12-A_b.webm.jpg')
 })
 

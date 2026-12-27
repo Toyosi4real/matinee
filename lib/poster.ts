@@ -12,7 +12,7 @@ const ORDER = ['animation', 'horror', 'western', 'science-fiction', 'fantasy', '
 export const inks = (f: Pick<Card, 'genres'>): [string, string, string] => INKS[ORDER.find((g) => f.genres.includes(g)) ?? 'documentary']!
 
 const SMALL = /^(the|a|an|of|and|in|to|on|at|for|or|by|from|with|is|de|la|le|der|die|das)$/i
-/** Breaks a title into lines of similar weight. Each line is then set as wide as the poster. */
+/** Breaks a title into lines of similar weight. Each line is then set as wide as the poster. A title too long for six lines ends in an ellipsis. */
 export function lines(title: string): string[] {
   const words = title.split(/\s+/).filter(Boolean)
   const target = Math.max(6, Math.min(13, Math.ceil(title.length / Math.min(5, Math.max(1, Math.round(title.length / 9))))))
@@ -23,5 +23,5 @@ export function lines(title: string): string[] {
     if (line && next.length > target && !(SMALL.test(line) && next.length <= target + 4)) { out.push(line); line = w } else line = next
     if (i === words.length - 1) out.push(line)
   })
-  return out.slice(0, 6)
+  return out.length > 6 ? [...out.slice(0, 5), `${out[5]}…`] : out
 }
