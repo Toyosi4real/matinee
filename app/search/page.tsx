@@ -13,12 +13,14 @@ import { image, titles } from '@/lib/titles'
 import { tmdb } from '@/tmdb/api'
 import { hasKey } from '@/tmdb/api/config'
 
-type Props = { searchParams: Promise<{ q?: string }> }
-export async function generateMetadata({ searchParams }: Props): Promise<Metadata> { return { title: `Search: ${((await searchParams).q ?? '').slice(0, 60)}` } }
+type Props = { searchParams: Promise<{ q?: string | string[] }> }
+/** An address can carry "q" twice, which arrives as a list. The first one is the search. */
+const asked = async (searchParams: Props['searchParams']): Promise<string> => ([(await searchParams).q ?? ''].flat()[0] ?? '').trim().slice(0, 120)
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> { return { title: `Search: ${(await asked(searchParams)).slice(0, 60)}` } }
 const name = namer(tree)
 
 export default async function SearchPage({ searchParams }: Props) {
-  const q = ((await searchParams).q ?? '').trim().slice(0, 120)
+  const q = await asked(searchParams)
   if (!q) redirect('/browse')
   const free = cards.map((f) => ({ f, s: score(f, q) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s)
   const found = hasKey ? await tmdb.search.multi({ query: q }).then((r) => r.results, () => null) : null
