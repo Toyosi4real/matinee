@@ -51,6 +51,8 @@ test('a search finds a film by title, with or without accents, and a link keeps 
   const nosferatu = cards.find((f) => f.title === 'Nosferatu')!
   assert.ok(score(nosferatu, 'nosferatu') > 0 && score(nosferatu, 'NOSFÉRATU') > 0)
   assert.equal(score(nosferatu, 'zzzz qqqq'), 0)
+  // Nothing typed leaves the whole list; typing only punctuation asks for something no film has.
+  assert.equal(browse(cards, { ...emptyQuery(), text: '  ' }).total, cards.length); assert.equal(browse(cards, { ...emptyQuery(), text: '?!' }).total, 0)
   const q = { ...toggle(toggle(emptyQuery(), 'genre', 'comedy'), 'decade', '1920'), text: 'keaton', sort: 'oldest' as const, arrange: 'decade' as const }
   const back = fromParams(new URLSearchParams(toParams(q)))
   assert.deepEqual({ ...back, seed: 0 }, { ...q, seed: 0 })

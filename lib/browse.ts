@@ -50,10 +50,10 @@ const holds = (film: Card, group: Group, picked: string[]): boolean => {
 
 export const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
-/** How well a film answers a search. 0 means not at all. Every word has to be found somewhere. */
+/** How well a film answers a search. 0 means not at all. Every word has to be found somewhere. No search at all suits every film; one of punctuation only suits none. */
 export function score(film: Card, text: string): number {
   const wanted = fold(text)
-  if (!wanted) return 1
+  if (!wanted) return text.trim() ? 0 : 1
   const title = fold(film.title)
   if (title === wanted) return 1000 + film.fame
   const people = fold([...film.directors, ...film.cast].join(' '))
