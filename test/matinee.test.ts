@@ -3,8 +3,9 @@ import fs from 'node:fs'
 import { test } from 'node:test'
 import { browse, emptyQuery, fromParams, score, toParams, toggle, arrange } from '../lib/browse.ts'
 import { pairFor } from '../lib/double-bill.ts'
-import { clock, runtime, toCard, type Film } from '../lib/film.ts'
+import { clock, runtime, toCard, type Film, type Tree } from '../lib/film.ts'
 import { fill, read, valid } from '../lib/my-sources.ts'
+import { namer, reason } from '../lib/names.ts'
 import { lines } from '../lib/poster.ts'
 import { alike, recommend } from '../lib/recommend.ts'
 import { target } from '../lib/room.ts'
@@ -77,6 +78,17 @@ test('small helpers', () => {
   assert.equal(clock(75), '1:15'); assert.equal(clock(3725), '1:02:05')
   assert.ok(lines('The Cabinet of Dr. Caligari').length <= 4 && lines('The Cabinet of Dr. Caligari').join(' ') === 'The Cabinet of Dr. Caligari')
   assert.equal(stillUrl('A b.webm', 12, 500), 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/A_b.webm/500px-seek%3D12-A_b.webm.jpg')
+})
+
+test('stored values are shown in words, and a reason reads as a sentence', () => {
+  const tree = JSON.parse(fs.readFileSync(new URL('../data/tree.json', import.meta.url), 'utf8')) as Tree
+  const name = namer(tree)
+  assert.equal(name('genre', 'science-fiction'), tree.genres.find((g) => g.id === 'science-fiction')!.name)
+  assert.equal(name('decade', '1920'), '1920s'); assert.equal(name('length', 'long'), 'Over 2 hours'); assert.equal(name('director', 'Fritz Lang'), 'Fritz Lang')
+  const why = reason(tree)
+  assert.equal(why('director', 'Fritz Lang'), 'also directed by Fritz Lang'); assert.equal(why('decade', '1920'), 'also from the 1920s')
+  for (const country of ['United States', 'Soviet Union', 'Netherlands', 'Philippines', 'Ottoman Empire', 'Republic of Ireland', "Mongolian People's Republic", 'Dutch East Indies']) assert.equal(why('country', country), `also from the ${country}`)
+  for (const country of ['France', 'India', 'South Korea', 'New Zealand']) assert.equal(why('country', country), `also from ${country}`)
 })
 
 test('a room clock: everyone works out the same moment', () => {
