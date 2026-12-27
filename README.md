@@ -24,6 +24,12 @@ npm start
 
 Then open http://localhost:4800. `npm start` builds the site, builds the room server and runs both. `npm run dev` does the same with live reload.
 
+The site listens on port 4800 and the room server on 4810. To use other ports, set `PORT` and `ROOMS_PORT`:
+
+```bash
+PORT=5000 ROOMS_PORT=5010 npm start
+```
+
 ### New films (optional, free)
 
 The free films need no key. For new films, series, trailers and sources, get a free key from [TMDB](https://www.themoviedb.org/settings/api), then:
@@ -49,6 +55,18 @@ and put the key after `TMDB_KEY=`. The file is ignored by git.
 **Rooms** (`rooms/`) keep one clock per room: the server stores where the film was and when, each browser measures how far its own clock is from the server's, and everybody works out the current moment for themself. Pausing, seeking and a stalled viewer change that one record. Only the website's own address may connect.
 
 **Stills** are frames from the films themselves. Wikimedia makes them on request and limits how fast, so `/api/still` fetches them one at a time in the background and keeps them; cards show a drawn poster until theirs arrives. A starter pack for the best-known films is in `data/stills`.
+
+### Rebuilding the data
+
+The catalogue, the subtitles and the starter stills are in `data/`, so none of this is needed to run the site. To collect them again:
+
+| Command | Writes |
+| --- | --- |
+| `npm run catalogue` | `data/films.json` and `data/tree.json` |
+| `npm run scenes` | `data/scenes.json`, the lines for scene search |
+| `npm run stills` | `data/stills`, pictures for the best-known films |
+
+The first two need Python 3 and no packages; the third runs on Node. They fetch from Wikimedia and wait when it asks them to slow down, so a first run takes a while. The Python scripts keep every answer in `catalogue/.cache`.
 
 ## Checks
 
