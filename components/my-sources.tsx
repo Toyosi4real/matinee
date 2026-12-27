@@ -21,9 +21,9 @@ export function MySources({ title, year, from }: { title: string; year: number |
   const [url, setUrl] = useState('')
   const [file, setFile] = useState<{ src: string; name: string } | null>(null)
   const picker = useRef<HTMLInputElement>(null)
-  useEffect(() => { setMine(read(localStorage.getItem(KEY))) }, [])
+  useEffect(() => { try { setMine(read(localStorage.getItem(KEY))) } catch { /* storage is blocked: start with none */ } }, [])
   useEffect(() => () => { if (file) URL.revokeObjectURL(file.src) }, [file])
-  const keep = (list: Mine[]): void => { setMine(list); localStorage.setItem(KEY, JSON.stringify(list)) }
+  const keep = (list: Mine[]): void => { setMine(list); try { localStorage.setItem(KEY, JSON.stringify(list)) } catch { /* storage is full or blocked: the source still works until the tab closes */ } }
   const address = url.trim() && !/^https?:\/\//i.test(url.trim()) ? `https://${url.trim()}` : url.trim()
   const ok = name.trim().length > 0 && valid(address)
   return (
