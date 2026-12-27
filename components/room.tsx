@@ -71,7 +71,7 @@ export function RoomView({ code }: { code: string }) {
           {room.chat.map((c, i) => <p key={i}><b>{c.name}</b><time>{clock(c.film)}</time><span>{c.text}</span></p>)}
           <div ref={end} />
         </div>
-        <form className="room-say" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { room.say(text); setText('') } }}>
+        <form className="room-say" onSubmit={(e) => { e.preventDefault(); if (text.trim() && room.status === 'open') { room.say(text); setText('') } }}>
           <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="Message the room" aria-label="Message the room" />
           <button type="submit" className="btn small main icon" aria-label="Send" disabled={!text.trim() || room.status !== 'open'}><Send width={18} height={18} /></button>
         </form>
