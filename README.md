@@ -40,6 +40,20 @@ cp .env.example .env.local
 
 and put the key after `TMDB_KEY=`. The file is ignored by git.
 
+## Keyboard
+
+| Where | Key | Does |
+| --- | --- | --- |
+| Any page | `/` | Go to the search box. `↑` `↓` move through the suggestions, `Enter` opens one |
+| Player | `Space` or `K` | Play or pause |
+| | `←` `→` | Back or forward 5 seconds (`J` `L`: 10 seconds) |
+| | `0` to `9` | Jump to that tenth of the film |
+| | `↑` `↓` | Volume (`M`: mute) |
+| | `C` | Subtitles on or off |
+| | `<` `>` | Slower or faster, except in a room, where everyone plays at the same speed |
+| | `F` | Full screen |
+| Moments | `↓` or `J`, `↑` or `K` | Next or previous moment (`M`: sound) |
+
 ## How it is built
 
 | Part | Language | Where |
