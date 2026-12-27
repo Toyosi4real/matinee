@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { clock, still, type Film } from '@/lib/film'
 import { target, type Room } from '@/lib/room'
 import { Echoes } from './echoes'
-import { act, parse } from '@/lib/store'
+import { act, load } from '@/lib/store'
 import { Back10, Captions, Check, Full, Gear, Mini, Mute, Pause, Play, Skip10, Sound } from './icons'
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2]
@@ -62,7 +62,7 @@ export function Player({ film, room, autoPlay, startAt }: { film: Film; room?: R
     setVolume(p.volume); setMuted(p.muted); setQuality(pick(film, p.quality))
     setCaptions(tracks.some((t) => t.lang === p.captions) ? p.captions : '')
     if (!roomRef.current) {
-      const seen = parse(localStorage.getItem('matinee')).history.find((h) => h.id === film.id)
+      const seen = load().history.find((h) => h.id === film.id)
       if (startAt !== undefined && startAt >= 0 && startAt < film.video.seconds) { pending.current = startAt; setTime(startAt) }
       else if (seen && seen.seconds > 20 && seen.seconds < seen.length * 0.94) { pending.current = seen.seconds; setResumed(seen.seconds); setTime(seen.seconds) }
     }

@@ -11,7 +11,7 @@ import { alike, recommend } from '../lib/recommend.ts'
 import { target } from '../lib/room.ts'
 import { findScenes, marked, plain, type Script } from '../lib/scenes.ts'
 import { stillUrl } from '../lib/still.ts'
-import { parse, unfinished } from '../lib/store.ts'
+import { act, load, parse, unfinished } from '../lib/store.ts'
 
 const films = JSON.parse(fs.readFileSync(new URL('../data/films.json', import.meta.url), 'utf8')) as Film[]
 const cards = films.map(toCard)
@@ -71,6 +71,27 @@ test('suggestions say why, never repeat what was watched, and avoid what was dis
 test('saved data survives rubbish in storage', () => {
   for (const bad of [null, '', '{', '[]', '{"likes":5,"history":"x"}', '{"history":[{"id":1}]}']) { const s = parse(bad); assert.ok(Array.isArray(s.history) && Array.isArray(s.liked ?? [])) }
   assert.deepEqual(unfinished({ ...parse(null), history: [{ id: 'Q1', seconds: 300, length: 3000, at: 1 }, { id: 'Q2', seconds: 2990, length: 3000, at: 1 }, { id: 'Q3', seconds: 5, length: 3000, at: 1 }] } as never).map((h) => h.id), ['Q1'])
+})
+
+test('what is saved stays for the visit when the browser will not store it', () => {
+  const kept = new Map<string, string>()
+  let full = false
+  let off = false
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: (k: string) => { if (off) throw new Error('SecurityError'); return kept.get(k) ?? null },
+    setItem: (k: string, v: string) => { if (off || full) throw new Error('QuotaExceededError'); kept.set(k, v) },
+  } })
+  act.like('Q1')
+  assert.deepEqual(parse(kept.get('matinee')!).liked, ['Q1'])
+  full = true
+  act.like('Q2'); act.later('Q3')
+  assert.deepEqual(load().liked, ['Q2', 'Q1']); assert.deepEqual(load().later, ['Q3'])
+  full = false
+  act.like('Q4') // room again: everything from the visit is written, not just the last change
+  assert.deepEqual(parse(kept.get('matinee')!).liked, ['Q4', 'Q2', 'Q1']); assert.deepEqual(parse(kept.get('matinee')!).later, ['Q3'])
+  off = true
+  act.later('Q5'); act.dislike('Q1')
+  assert.deepEqual(load().later, ['Q5', 'Q3']); assert.deepEqual(load().liked, ['Q4', 'Q2']); assert.deepEqual(load().disliked, ['Q1'])
 })
 
 test('small helpers', () => {

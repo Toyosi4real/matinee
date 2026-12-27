@@ -26,14 +26,18 @@ export function parse(text: string | null): Saved {
 
 let current: Saved | null = null
 const listeners = new Set<() => void>()
-const load = (): Saved => (current ??= parse(localStorage.getItem(KEY)))
-if (typeof window !== 'undefined') addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) { current = null; listeners.forEach((l) => l()) } })
+/** True while the newest change exists only in this tab, because the browser refused to store it. */
+let unsaved = false
+/** Storage can be switched off altogether, and then even reading it throws. What this tab already knows is the fallback. */
+const stored = (): Saved => { try { return parse(localStorage.getItem(KEY)) } catch { return current ?? EMPTY } }
+export const load = (): Saved => (current ??= stored())
+if (typeof window !== 'undefined') addEventListener('storage', (e) => { if (!unsaved && (e.key === KEY || e.key === null)) { current = null; listeners.forEach((l) => l()) } })
 
 export function save(change: (s: Saved) => Partial<Saved>): void {
-  // Read again first: another tab may have saved something in the meantime.
-  const now = parse(localStorage.getItem(KEY))
+  // Read again first: another tab may have saved something in the meantime. Unless storage refused our last change: then this tab holds the newest copy.
+  const now = unsaved && current ? current : stored()
   current = { ...now, ...change(now) }
-  try { localStorage.setItem(KEY, JSON.stringify(current)) } catch { /* storage is full or blocked: it still works until the tab closes */ }
+  try { localStorage.setItem(KEY, JSON.stringify(current)); unsaved = false } catch { unsaved = true /* storage is full or blocked: it still works until the tab closes */ }
   listeners.forEach((l) => l())
 }
 export const useSaved = (): Saved => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, load, () => EMPTY)
