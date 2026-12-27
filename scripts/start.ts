@@ -27,5 +27,12 @@ try {
 }
 if (rooms) run(path.join(root, 'bin/rooms'), ['-addr', `127.0.0.1:${roomsPort}`, '-origins', `http://localhost:${port},http://127.0.0.1:${port}`, '-echoes', path.join(root, '.echoes.json')])
 const env = { NEXT_PUBLIC_ROOMS: rooms ? `http://localhost:${roomsPort}` : '', NEXT_TELEMETRY_DISABLED: '1' }
-if (!dev && !fs.existsSync(path.join(root, '.next/BUILD_ID'))) execFileSync(process.execPath, [next, 'build'], { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } })
+// The room server's address is built into the pages and their security policy. So a build is reused only when this script made it,
+// for the same address: one made by `npm run build` or for another ROOMS_PORT would leave watch together switched off.
+const made = (name: string): string | null => { try { return fs.readFileSync(path.join(root, '.next', name), 'utf8') } catch { return null } }
+const mark = (): string => `${made('BUILD_ID')} ${env.NEXT_PUBLIC_ROOMS}`
+if (!dev && (made('BUILD_ID') === null || made('built-for') !== mark())) {
+  execFileSync(process.execPath, [next, 'build'], { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } })
+  fs.writeFileSync(path.join(root, '.next/built-for'), mark())
+}
 run(process.execPath, [next, dev ? 'dev' : 'start', '--port', port, '--hostname', '127.0.0.1'], env)
