@@ -33,7 +33,7 @@ export function FilmActions({ id, title }: { id: string; title: string }) {
   }
   const share = async (): Promise<void> => {
     const url = `${location.origin}/film/${id}`
-    try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title, url }); else { await navigator.clipboard.writeText(url); say('Link copied') } } catch { /* the share sheet was closed */ }
+    try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title, url }); else { await navigator.clipboard.writeText(url); say('Link copied') } } catch (e) { if ((e as Error).name !== 'AbortError') say('The link could not be shared. Copy it from the address bar.') /* otherwise the share sheet was closed */ }
   }
   const liked = saved.liked.includes(id)
   const disliked = saved.disliked.includes(id)

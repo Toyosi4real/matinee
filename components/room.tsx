@@ -15,7 +15,7 @@ export function RoomView({ code }: { code: string }) {
   const [name, setName] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const [text, setText] = useState('')
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<'' | 'yes' | 'no'>('')
   const room = useRoom(code, film ? name : null)
   const end = useRef<HTMLDivElement>(null)
 
@@ -46,7 +46,11 @@ export function RoomView({ code }: { code: string }) {
       </form>
     )
   }
-  const copy = (): void => { void navigator.clipboard.writeText(location.href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }) }
+  // The browser can refuse the clipboard, and has none at all on a page that is not served securely.
+  const copy = (): void => {
+    const done = (ok: boolean): void => { setCopied(ok ? 'yes' : 'no'); setTimeout(() => setCopied(''), ok ? 2000 : 5000) }
+    try { navigator.clipboard.writeText(location.href).then(() => done(true), () => done(false)) } catch { done(false) }
+  }
   return (
     <div className="room wrap">
       <div className="room-main">
@@ -60,8 +64,9 @@ export function RoomView({ code }: { code: string }) {
       <aside className="room-side">
         <div className="room-invite">
           <div><small>Room code</small><b>{code}</b></div>
-          <button type="button" className="btn small main" onClick={copy}>{copied ? <><Check width={16} height={16} />Copied</> : 'Copy invite link'}</button>
+          <button type="button" className="btn small main" onClick={copy}>{copied === 'yes' ? <><Check width={16} height={16} />Copied</> : 'Copy invite link'}</button>
         </div>
+        {copied === 'no' && <p className="muted" role="status">The link could not be copied. Copy this page&rsquo;s address from the address bar instead.</p>}
         <p className={`room-state ${room.status}`} role="status">{room.status === 'open' ? (room.state?.holding ? 'Waiting for someone to load' : room.state?.playing ? `Playing${room.state.by ? ` · started by ${room.state.by}` : ''}` : room.state?.by ? `Paused by ${room.state.by}` : 'Ready when you are. Press play.') : room.status === 'again' ? 'Connection lost. Joining again…' : 'Joining…'}</p>
         <ul className="room-people" aria-label="People in this room">
           {room.people.map((p) => <li key={p.id}><i className={p.ready ? 'ok' : ''} />{p.name}{p.id === room.you && <small>you</small>}{!p.ready && <small>loading</small>}</li>)}
