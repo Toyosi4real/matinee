@@ -267,3 +267,42 @@ func TestTheListOfWebsitesForgivesSpacesAndSlashes(t *testing.T) {
 		}
 	}
 }
+
+func TestARoomClosesHalfAnHourAfterTheLastPersonLeaves(t *testing.T) {
+	c := &clock{time.UnixMilli(1_000_000)}
+	hub := NewHub(nil)
+	hub.now = c.now
+	ask := func(method, path, body string) (int, map[string]any) {
+		w := httptest.NewRecorder()
+		hub.Handler().ServeHTTP(w, httptest.NewRequest(method, path, strings.NewReader(body)))
+		var v map[string]any
+		json.Unmarshal(w.Body.Bytes(), &v)
+		return w.Code, v
+	}
+	_, made := ask("POST", "/rooms", `{"film":"Q1"}`)
+	code, _ := made["code"].(string)
+	room := hub.find(code)
+	if room == nil {
+		t.Fatalf("no room was opened: %v", made)
+	}
+	ann, _ := room.Join("Ann")
+	c.add(2 * keepFor)
+	hub.sweep()
+	if hub.find(code) == nil {
+		t.Fatal("a room closed while somebody was in it")
+	}
+	room.Leave(ann.ID)
+	c.add(keepFor - time.Minute)
+	hub.sweep()
+	if status, _ := ask("GET", "/rooms/"+code, ""); status != 200 {
+		t.Fatalf("the room closed early: %d", status)
+	}
+	c.add(2 * time.Minute)
+	// Opening a room is when old ones are cleared away.
+	if status, _ := ask("POST", "/rooms", `{"film":"Q2"}`); status != 201 {
+		t.Fatalf("a new room could not be opened: %d", status)
+	}
+	if status, _ := ask("GET", "/rooms/"+code, ""); status != 404 {
+		t.Fatalf("an empty room was kept: %d", status)
+	}
+}
