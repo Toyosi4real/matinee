@@ -12,6 +12,8 @@ export const metadata: Metadata = { title: 'New films and series', description: 
 type Params = { type?: string; genre?: string; branch?: string | string[]; from?: string; to?: string; language?: string; rating?: string; length?: string; sort?: string; page?: string }
 const LANGUAGES = { en: 'English', fr: 'French', es: 'Spanish', de: 'German', it: 'Italian', ja: 'Japanese', ko: 'Korean', zh: 'Chinese', hi: 'Hindi', pt: 'Portuguese', ru: 'Russian', yo: 'Yoruba', ar: 'Arabic', tr: 'Turkish', sv: 'Swedish', da: 'Danish' }
 const year = new Date().getFullYear()
+/** A choice, and whether it is the one in force: shown by colour, and said to a screen reader. */
+const chip = (on: boolean): { className: string; 'aria-current'?: 'true' } => (on ? { className: 'chip on', 'aria-current': 'true' } : { className: 'chip' })
 const ERAS: [string, string, string][] = [['This year', String(year), String(year)], ['Last 5 years', String(year - 4), String(year)], ['2010s', '2010', '2019'], ['2000s', '2000', '2009'], ['1990s', '1990', '1999'], ['1980s', '1980', '1989'], ['1970s', '1970', '1979'], ['Before 1970', '1900', '1969']]
 
 export default async function NewPage({ searchParams }: { searchParams: Promise<Params> }) {
@@ -42,16 +44,16 @@ export default async function NewPage({ searchParams }: { searchParams: Promise<
         <p className="eyebrow">Trailers, cast and where to watch</p>
         <h1 className="display">{genre ? `${genre.name}: ` : ''}{type === 'tv' ? 'Series' : 'New films'}</h1>
         <p className="muted">{data.total_results.toLocaleString('en')} {type === 'tv' ? 'series' : 'films'} · page {page} of {pages.toLocaleString('en')}</p>
-        <div className="chips" role="tablist"><Link href={link({ type: undefined, page: undefined })} className={`chip${type === 'movie' ? ' on' : ''}`}>Films</Link><Link href={link({ type: 'tv', page: undefined, length: undefined })} className={`chip${type === 'tv' ? ' on' : ''}`}>Series</Link></div>
+        <div className="chips"><Link href={link({ type: undefined, page: undefined })} {...chip(type === 'movie')}>Films</Link><Link href={link({ type: 'tv', page: undefined, length: undefined })} {...chip(type === 'tv')}>Series</Link></div>
       </header>
       <div className="filters">
-        <div><b>Genre</b><div className="chips"><Link href={link({ genre: undefined, branch: undefined })} className={`chip${genre ? '' : ' on'}`}>All</Link>{tree.genres.map((g) => <Link key={g.id} href={link({ genre: g.id, branch: undefined })} className={`chip${genre?.id === g.id ? ' on' : ''}`}>{g.name}</Link>)}</div></div>
-        {genre && <div><b>Kind of {genre.name.toLowerCase()}</b><div className="chips">{genre.branches.map((b) => <Link key={b.id} href={link({ branch: flip(b.id) })} className={`chip${branch.includes(b.id) ? ' on' : ''}`}>{b.name}</Link>)}</div></div>}
-        <div><b>Years</b><div className="chips"><Link href={link({ from: undefined, to: undefined })} className={`chip${q.from ? '' : ' on'}`}>Any</Link>{ERAS.map(([label, from, to]) => <Link key={label} href={link({ from, to })} className={`chip${q.from === from && q.to === to ? ' on' : ''}`}>{label}</Link>)}</div></div>
-        <div><b>Rating</b><div className="chips"><Link href={link({ rating: undefined })} className={`chip${q.rating ? '' : ' on'}`}>Any</Link>{['6', '7', '8'].map((r) => <Link key={r} href={link({ rating: r })} className={`chip${q.rating === r ? ' on' : ''}`}>★ {r} and up</Link>)}</div></div>
-        {type === 'movie' && <div><b>Length</b><div className="chips"><Link href={link({ length: undefined })} className={`chip${q.length ? '' : ' on'}`}>Any</Link>{[['short', 'Under an hour'], ['feature', '1 to 2 hours'], ['long', 'Over 2 hours']].map(([id, label]) => <Link key={id} href={link({ length: id })} className={`chip${q.length === id ? ' on' : ''}`}>{label}</Link>)}</div></div>}
-        <div><b>Language</b><div className="chips"><Link href={link({ language: undefined })} className={`chip${q.language ? '' : ' on'}`}>Any</Link>{Object.entries(LANGUAGES).map(([id, label]) => <Link key={id} href={link({ language: id })} className={`chip${q.language === id ? ' on' : ''}`}>{label}</Link>)}</div></div>
-        <div><b>Sort by</b><div className="chips">{Object.entries(NEW_SORTS).map(([id, label]) => <Link key={id} href={link({ sort: id === 'popular' ? undefined : id })} className={`chip${q.sort === id ? ' on' : ''}`}>{label}</Link>)}</div></div>
+        <div><b>Genre</b><div className="chips"><Link href={link({ genre: undefined, branch: undefined })} {...chip(!genre)}>All</Link>{tree.genres.map((g) => <Link key={g.id} href={link({ genre: g.id, branch: undefined })} {...chip(genre?.id === g.id)}>{g.name}</Link>)}</div></div>
+        {genre && <div><b>Kind of {genre.name.toLowerCase()}</b><div className="chips">{genre.branches.map((b) => <Link key={b.id} href={link({ branch: flip(b.id) })} {...chip(branch.includes(b.id))}>{b.name}</Link>)}</div></div>}
+        <div><b>Years</b><div className="chips"><Link href={link({ from: undefined, to: undefined })} {...chip(!q.from)}>Any</Link>{ERAS.map(([label, from, to]) => <Link key={label} href={link({ from, to })} {...chip(q.from === from && q.to === to)}>{label}</Link>)}</div></div>
+        <div><b>Rating</b><div className="chips"><Link href={link({ rating: undefined })} {...chip(!q.rating)}>Any</Link>{['6', '7', '8'].map((r) => <Link key={r} href={link({ rating: r })} {...chip(q.rating === r)}>★ {r} and up</Link>)}</div></div>
+        {type === 'movie' && <div><b>Length</b><div className="chips"><Link href={link({ length: undefined })} {...chip(!q.length)}>Any</Link>{[['short', 'Under an hour'], ['feature', '1 to 2 hours'], ['long', 'Over 2 hours']].map(([id, label]) => <Link key={id} href={link({ length: id })} {...chip(q.length === id)}>{label}</Link>)}</div></div>}
+        <div><b>Language</b><div className="chips"><Link href={link({ language: undefined })} {...chip(!q.language)}>Any</Link>{Object.entries(LANGUAGES).map(([id, label]) => <Link key={id} href={link({ language: id })} {...chip(q.language === id)}>{label}</Link>)}</div></div>
+        <div><b>Sort by</b><div className="chips">{Object.entries(NEW_SORTS).map(([id, label]) => <Link key={id} href={link({ sort: id === 'popular' ? undefined : id })} {...chip(q.sort === id)}>{label}</Link>)}</div></div>
       </div>
       {list.length === 0 ? <div className="empty"><h2>Nothing matches all of that</h2><p>Remove a choice to widen the list.</p><Link href={link({ branch: undefined, from: undefined, to: undefined, rating: undefined, length: undefined, language: undefined })} className="btn main">Clear the filters</Link></div>
         : <div className="grid posters">{list.map((t) => <TitleCard key={t.id} title={t} />)}</div>}
