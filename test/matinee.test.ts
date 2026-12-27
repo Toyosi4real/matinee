@@ -114,6 +114,9 @@ test('a double bill prefers a shared person, then shared kinds of film', () => {
 test('a source somebody adds must be a real web address and cannot carry a script', () => {
   assert.ok(valid('https://example.com/search?q={title}')); assert.ok(valid('http://192.168.1.20:8096/web/#/search?query={title}'))
   for (const bad of ['javascript:alert(1)', 'data:text/html,x', 'http://example.com/x', 'ftp://example.com', 'not a link', '']) assert.equal(valid(bad), false, bad)
+  // Plain http is only for a server at home, and a public name must not pass for one by how it starts.
+  for (const home of ['http://localhost:8096/{title}', 'http://127.0.0.1/', 'http://[::1]:32400/', 'http://nas.local/search?q={title}', 'http://10.0.0.5/']) assert.ok(valid(home), home)
+  for (const bad of ['http://10.example.com/', 'http://192.168.example.com/', 'http://localhost.example.com/', 'http://127.0.0.1.example.com/', 'http://nas.local.example.com/']) assert.equal(valid(bad), false, bad)
   assert.equal(fill('https://e.com/s?q={title}&y={year}', 'M & Ms: "A" Film', 1931), 'https://e.com/s?q=M%20%26%20Ms%3A%20%22A%22%20Film&y=1931')
   assert.deepEqual(read('[{"name":"A","url":"https://a.example/{title}"},{"name":"B","url":"javascript:1"},{"name":5,"url":"https://c.example"}]'), [{ name: 'A', url: 'https://a.example/{title}' }])
   assert.deepEqual(read('{'), [])

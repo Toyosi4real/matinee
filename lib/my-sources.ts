@@ -1,8 +1,11 @@
 export interface Mine { name: string; url: string }
 
+/** A media server at home: this device, a .local name, or a private address. The whole name has to match, so "10.example.com" is not one. */
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|[\w-]+\.local|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2})$/
+
 /** Only real web addresses are kept, and nothing that could run as a script. */
 export function valid(url: string): boolean {
-  try { const u = new URL(url.replaceAll('{title}', 'x').replaceAll('{year}', '1')); return u.protocol === 'https:' || (u.protocol === 'http:' && /^(localhost|127\.0\.0\.1|\[::1\]|[\w-]+\.local|10\.|192\.168\.)/.test(u.hostname)) } catch { return false }
+  try { const u = new URL(url.replaceAll('{title}', 'x').replaceAll('{year}', '1')); return u.protocol === 'https:' || (u.protocol === 'http:' && LOCAL.test(u.hostname)) } catch { return false }
 }
 export const fill = (url: string, title: string, year: number | string): string => url.replaceAll('{title}', encodeURIComponent(title)).replaceAll('{year}', encodeURIComponent(String(year)))
 export function read(text: string | null): Mine[] {
