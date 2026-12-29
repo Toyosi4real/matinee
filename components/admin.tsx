@@ -7,6 +7,7 @@ import type { CurationView, Listed, Lite, RowView, Status } from '@/lib/admin-vi
 import type { Change } from '@/lib/curation'
 import { runtime } from '@/lib/film'
 import { ISSUES, type Count, type Health, type IssueId } from '@/lib/health'
+import { RoomsTab, type Rooms } from './admin-rooms'
 import { Check, Close, Down, Plus, Search } from './icons'
 import { Still } from './still'
 
@@ -235,7 +236,7 @@ function HiddenTab({ cur, act }: { cur: CurationView; act: Do }) {
   )
 }
 
-function SiteTab() {
+function SiteTab({ rooms }: { rooms: Rooms | null }) {
   const [s, setS] = useState<Status | null>(null)
   const [failed, setFailed] = useState('')
   useEffect(() => { ask<Status>('status').then(setS, (e: Error) => setFailed(e.message)) }, [])
@@ -249,6 +250,7 @@ function SiteTab() {
           <div><dt>TMDB key</dt><dd className={s.tmdb ? 'ok' : 'hot'}>{s.tmdb ? 'Set' : 'Not set'}</dd><small>{s.tmdb ? 'New films, series, trailers and sources are on.' : 'Only the free films are shown. Add TMDB_KEY to .env.local to switch the rest on.'}</small></div>
           <div><dt>Version</dt><dd>{s.version || 'Unknown'}{s.commit && <code>{s.commit}</code>}</dd><small>{s.commit ? 'The version and the commit this copy runs from.' : 'This copy does not run from a git checkout.'}</small></div>
           <div><dt>Build</dt><dd>{s.build ? <code>{s.build.slice(0, 12)}</code> : 'Live reload'}</dd><small>{s.built ? `Built ${when(s.built)}.` : 'Started with npm run dev: pages are made as they are asked for.'}</small></div>
+          <div><dt>Room server</dt><dd className={rooms?.state === 'up' ? 'ok' : rooms ? 'hot' : ''}>{!rooms ? 'Looking…' : rooms.state === 'up' ? 'Answering' : rooms.state === 'off' ? 'Off' : rooms.state === 'refused' ? 'Refusing' : 'Not answering'}</dd><small>{!rooms || rooms.state === 'up' ? 'Watch together and remembered reactions.' : rooms.state === 'off' ? 'The site was started without it, so watch together is off.' : rooms.state === 'refused' ? 'It was started without the admin key, so rooms cannot be listed here.' : 'Watch together does not work until it is back.'}</small></div>
           <div><dt>Running since</dt><dd>{when(s.started)}</dd><small>Node {s.node.replace(/^v/, '')}, {s.mode} mode.</small></div>
         </dl>
         {s.problem && <p className="ad-bad" role="alert">{s.problem}</p>}
@@ -278,7 +280,7 @@ function ActivityTab({ stamp }: { stamp: number }) {
   )
 }
 
-const TABS = [['home', 'Home page'], ['catalogue', 'Catalogue'], ['hidden', 'Hidden'], ['site', 'Site'], ['activity', 'Activity']] as const
+const TABS = [['home', 'Home page'], ['catalogue', 'Catalogue'], ['hidden', 'Hidden'], ['rooms', 'Rooms'], ['site', 'Site'], ['activity', 'Activity']] as const
 type Tab = (typeof TABS)[number][0]
 
 export function Admin({ ends }: { ends: number }) {
@@ -289,6 +291,7 @@ export function Admin({ ends }: { ends: number }) {
   const [toast, setToast] = useState<{ text: string; bad: boolean; n: number } | null>(null)
   const [changes, setChanges] = useState(0)
   const [until, setUntil] = useState('')
+  const [rooms, setRooms] = useState<Rooms | null>(null)
   const count = useRef(0)
 
   useEffect(() => { ask<CurationView>('curation').then(setCur, (e: Error) => setFailed(e.message)) }, [])
@@ -308,6 +311,18 @@ export function Admin({ ends }: { ends: number }) {
       return true
     } catch (e) { say((e as Error).message, true); return false }
   }, [])
+  // The rooms are looked at every few seconds while their tab is open, and now and then otherwise, for the number at the top.
+  const look = useCallback((): Promise<void> => ask<Rooms>('rooms').then(setRooms, () => setRooms({ state: 'down' })), [])
+  useEffect(() => {
+    void look()
+    const again = setInterval(() => { if (!document.hidden) void look() }, tab === 'rooms' ? 4000 : 30_000)
+    return () => clearInterval(again)
+  }, [look, tab])
+  const closeRoom = async (code: string): Promise<void> => {
+    try { const d = await ask<{ people: number }>(`rooms/${code}`, undefined, 'DELETE'); say(`Closed room ${code}${d.people ? `, with ${d.people} in it` : ''}`); setChanges((n) => n + 1) } catch (e) { say((e as Error).message, true) }
+    await look()
+  }
+  const open = rooms?.state === 'up' ? rooms.rooms : null
   const go = (t: Tab): void => { setTab(t); history.replaceState(null, '', `#${t}`) }
   const out = async (): Promise<void> => { try { await ask('session', undefined, 'DELETE') } catch { /* the page is reloaded either way */ } router.refresh() }
 
@@ -325,16 +340,17 @@ export function Admin({ ends }: { ends: number }) {
             <div><dt>Films on show</dt><dd>{cur.visible.toLocaleString('en')}</dd><small>of {cur.total.toLocaleString('en')} in the data</small></div>
             <div><dt>Hidden</dt><dd className={cur.hidden.length ? 'hot' : ''}>{cur.hidden.length}</dd><small>{cur.hidden.length ? 'kept out of every page' : 'nothing is held back'}</small></div>
             <div><dt>Featured</dt><dd>{cur.pins.length}</dd><small>of {cur.limits.pins} places</small></div>
-            <div><dt>Home rows</dt><dd>{cur.rows.filter((r) => r.on && r.shown > 0).length}</dd><small>{cur.rows.filter((r) => !r.on).length} switched off</small></div>
+            <div><dt>Rooms open</dt><dd>{open ? open.length : '–'}</dd><small>{open ? `${open.reduce((n, r) => n + r.people.length, 0)} watching together` : rooms ? 'watch together is not answering' : 'looking…'}</small></div>
           </dl>
           <nav className="ad-tabs" role="tablist" aria-label="Parts of the control room">
-            {TABS.map(([id, name]) => <button type="button" key={id} role="tab" id={`ad-tab-${id}`} aria-selected={tab === id} aria-controls="ad-panel" onClick={() => go(id)}>{name}{id === 'hidden' && cur.hidden.length > 0 && <small>{cur.hidden.length}</small>}</button>)}
+            {TABS.map(([id, name]) => <button type="button" key={id} role="tab" id={`ad-tab-${id}`} aria-selected={tab === id} aria-controls="ad-panel" onClick={() => go(id)}>{name}{id === 'hidden' && cur.hidden.length > 0 && <small>{cur.hidden.length}</small>}{id === 'rooms' && open && open.length > 0 && <small className="cool">{open.length}</small>}</button>)}
           </nav>
           <div id="ad-panel" role="tabpanel" aria-labelledby={`ad-tab-${tab}`} className="ad-panel">
             {tab === 'home' && <HomeTab cur={cur} act={act} />}
             {tab === 'catalogue' && <CatalogueTab cur={cur} act={act} />}
             {tab === 'hidden' && <HiddenTab cur={cur} act={act} />}
-            {tab === 'site' && <SiteTab />}
+            {tab === 'rooms' && <RoomsTab rooms={rooms} close={closeRoom} />}
+            {tab === 'site' && <SiteTab rooms={rooms} />}
             {tab === 'activity' && <ActivityTab stamp={changes} />}
           </div>
         </>

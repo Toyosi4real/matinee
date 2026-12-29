@@ -67,11 +67,13 @@ type Room struct {
 	chat    []Chat
 	next    int
 	empty   time.Time
+	opened  time.Time
+	closed  bool // the owner closed it: nobody may join again
 	echoes  *Echoes
 }
 
 func NewRoom(film string, now func() time.Time) *Room {
-	return &Room{now: now, state: State{Film: film, At: now().UnixMilli()}, members: map[int]*member{}, empty: now()}
+	return &Room{now: now, state: State{Film: film, At: now().UnixMilli()}, members: map[int]*member{}, empty: now(), opened: now()}
 }
 
 // clean keeps names and messages short, single-line and visible.
@@ -125,7 +127,7 @@ func (r *Room) announce() {
 func (r *Room) Join(name string) (*member, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if len(r.members) >= maxPeople {
+	if r.closed || len(r.members) >= maxPeople {
 		return nil, false
 	}
 	r.next++
@@ -251,4 +253,10 @@ func (r *Room) idle() time.Duration {
 		return 0
 	}
 	return r.now().Sub(r.empty)
+}
+
+func (r *Room) wasClosed() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.closed
 }

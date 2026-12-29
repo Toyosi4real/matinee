@@ -36,6 +36,8 @@ type Hub struct {
 	now     func() time.Time
 	origins []string
 	echoes  *Echoes
+	// Made from the owner's ADMIN_KEY. Empty means the control room cannot reach this server at all.
+	adminToken string
 }
 
 func NewHub(origins []string) *Hub {
@@ -132,6 +134,7 @@ func (h *Hub) Handler() http.Handler {
 		answer(w, 200, map[string]any{"film": film, "people": people})
 	})
 	mux.HandleFunc("GET /rooms/{code}/live", h.live)
+	h.admin(mux)
 	mux.HandleFunc("GET /echoes/{film}", func(w http.ResponseWriter, r *http.Request) {
 		if !filmID.MatchString(r.PathValue("film")) {
 			answer(w, 400, map[string]string{"error": "No such film"})
@@ -173,6 +176,10 @@ func (h *Hub) live(w http.ResponseWriter, r *http.Request) {
 	c.SetReadLimit(4096)
 	me, ok := room.Join(r.URL.Query().Get("name"))
 	if !ok {
+		if room.wasClosed() {
+			c.Close(4004, "This room has closed")
+			return
+		}
 		c.Close(4001, "This room is full")
 		return
 	}
@@ -220,6 +227,7 @@ func main() {
 	flag.Parse()
 	hub := NewHub(parseOrigins(*origins))
 	hub.echoes = NewEchoes(*keep)
+	hub.adminToken = adminToken(os.Getenv("ADMIN_KEY"))
 	defer hub.echoes.Save()
 	server := &http.Server{Addr: *addr, Handler: hub.Handler(), ReadHeaderTimeout: 5 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

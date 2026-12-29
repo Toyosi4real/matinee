@@ -2,6 +2,7 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { parseEnv } from 'node:util'
 
 const root = path.join(import.meta.dirname, '..')
 const dev = process.argv[2] === 'dev'
@@ -25,7 +26,11 @@ try {
   rooms = fs.existsSync(path.join(root, 'bin/rooms'))
   if (!rooms) console.warn('Watch together is off: it needs Go (https://go.dev/dl). Everything else works.')
 }
-if (rooms) run(path.join(root, 'bin/rooms'), ['-addr', `127.0.0.1:${roomsPort}`, '-origins', `http://localhost:${port},http://127.0.0.1:${port}`, '-echoes', path.join(root, '.echoes.json')])
+// The control room lists and closes rooms, so the room server is given the owner's key too: from the environment, or from .env.local where the site reads it.
+// Nothing else from that file is passed on.
+const fromFile = (): string => { try { return parseEnv(fs.readFileSync(path.join(root, '.env.local'), 'utf8')).ADMIN_KEY ?? '' } catch { return '' } }
+const adminKey = process.env.ADMIN_KEY ?? fromFile()
+if (rooms) run(path.join(root, 'bin/rooms'), ['-addr', `127.0.0.1:${roomsPort}`, '-origins', `http://localhost:${port},http://127.0.0.1:${port}`, '-echoes', path.join(root, '.echoes.json')], { ADMIN_KEY: adminKey })
 const env = { NEXT_PUBLIC_ROOMS: rooms ? `http://localhost:${roomsPort}` : '', NEXT_TELEMETRY_DISABLED: '1' }
 // The room server's address is built into the pages and their security policy. So a build is reused only when this script made it,
 // for the same address: one made by `npm run build` or for another ROOMS_PORT would leave watch together switched off.
@@ -35,4 +40,5 @@ if (!dev && (made('BUILD_ID') === null || made('built-for') !== mark())) {
   execFileSync(process.execPath, [next, 'build'], { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } })
   fs.writeFileSync(path.join(root, '.next/built-for'), mark())
 }
-run(process.execPath, [next, dev ? 'dev' : 'start', '--port', port, '--hostname', '127.0.0.1'], env)
+// ROOMS_URL tells the running site where the room server is, even when the pages were built for another address.
+run(process.execPath, [next, dev ? 'dev' : 'start', '--port', port, '--hostname', '127.0.0.1'], { ...env, ROOMS_URL: env.NEXT_PUBLIC_ROOMS })

@@ -11,6 +11,7 @@ test.after(() => fs.rmSync(dir, { recursive: true, force: true }))
 const { activity, KEPT, record } = await import('../lib/activity.ts')
 const { addressOf, adminKey, bodyOf, COOKIE, endSession, keyState, limiter, MIN_KEY, refuse, sameKey, sameOrigin, SESSION_MS, sessionCookie, sessionEnds, startSession, validSession } = await import('../lib/admin-auth.ts')
 const { health, issuesOf, ISSUES } = await import('../lib/health.ts')
+const { isRoomCode, parseRooms, roomsToken, roomsUrl } = await import('../lib/rooms-admin.ts')
 type Film = import('../lib/film.ts').Film
 
 // Made up for these tests only. It is never the key of a real server.
@@ -132,4 +133,15 @@ test('catalogue health counts what the catalogue holds and what is missing', () 
   assert.deepEqual(issuesOf({ ...whole, art: null, summary: 'Short.', minutes: 0, genres: [], directors: [], languages: [], silent: false, countries: [], video: { ...whole.video, height: 240 } }), ISSUES.map((i) => i.id))
   assert.deepEqual(issuesOf({ ...whole, languages: [], silent: true }), [], 'a silent film needs no language')
   assert.deepEqual(issuesOf({ ...whole, minutes: whole.minutes * 3 }), ['runtime'], 'a running time far from the video’s own length is a mistake')
+})
+
+test('the control room and the room server agree on the token, and the list of rooms is read with care', () => {
+  // The room server's own tests expect exactly this token for this key.
+  assert.equal(roomsToken(KEY), 'b6cf6e5f980842239fd4d67822808d9a9147a1d1a43cf08d80a02e46721377fa'); assert.equal(roomsToken(` ${KEY}\n`), roomsToken(KEY))
+  assert.notEqual(roomsToken(`${KEY}x`), roomsToken(KEY)); assert.ok(!roomsToken(KEY).includes(KEY))
+  assert.equal(roomsUrl({}), ''); assert.equal(roomsUrl({ NEXT_PUBLIC_ROOMS: 'http://localhost:4810/' }), 'http://localhost:4810'); assert.equal(roomsUrl({ ROOMS_URL: 'http://localhost:9', NEXT_PUBLIC_ROOMS: 'http://localhost:4810' }), 'http://localhost:9')
+  assert.ok(isRoomCode('ABC234') && isRoomCode('abc234')); for (const bad of ['', 'ABC23', 'ABC2345', '../x23', 'ABC 23', 7, null]) assert.equal(isRoomCode(bad), false)
+  const read = parseRooms({ most: 500, rooms: [{ code: 'ABC234', film: 'Q7', people: ['Ann', 5, 'Ben'], playing: true, holding: false, position: 12.5, opened: 99, empty: 0 }, { code: '../../x', film: 'Q7' }, { code: 'ABC235', film: '<script>' }, null, 'x'] })
+  assert.deepEqual(read, { most: 500, rooms: [{ code: 'ABC234', film: 'Q7', people: ['Ann', 'Ben'], playing: true, holding: false, position: 12.5, opened: 99, empty: 0 }] })
+  for (const bad of [null, 'x', [], { rooms: 'many' }]) assert.deepEqual(parseRooms(bad), { rooms: [], most: 0 })
 })
