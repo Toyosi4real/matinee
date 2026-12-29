@@ -16,7 +16,7 @@ export function namer(tree: Tree): (group: string, value: string) => string {
 export const GROUP_NAMES: Record<Group, string> = { genre: 'Genre', branch: 'Type', mood: 'Mood', decade: 'Decade', country: 'Country', language: 'Language', length: 'Length', kind: 'Picture and sound', studio: 'Studio', director: 'Director', actor: 'Actor' }
 
 /** Countries that are said with "the": unions, republics, kingdoms and empires, and a few plural names. */
-const THE = /^(United |Soviet |Republic |Kingdom |Netherlands$|Philippines$)|(Republic|Empire|Indies)$/
+export const THE = /^(United |Soviet |Republic |Kingdom |Netherlands$|Philippines$)|(Republic|Empire|Indies)$/
 
 /** Why a film is suggested, in a few words. */
 export function reason(tree: Tree): (kind: string, value: string) => string {
