@@ -41,6 +41,26 @@ cp .env.example .env.local
 
 and put the key after `TMDB_KEY=`. The file is ignored by git.
 
+## The control room
+
+`/admin` is for whoever runs the site. It is switched off until the server is given a key, and there is no link to it anywhere on the site.
+
+```bash
+ADMIN_KEY=put-a-long-random-key-here npm start
+```
+
+or add the same line to `.env.local`. The key must be at least 16 characters; a password manager can make one. Then open http://localhost:4800/admin and sign in with it.
+
+- **Home page.** Choose whether the page opens with this week's new films or with free ones, feature up to twelve films (they lead the opening screen and the row "Free to watch in full"), rename the rows, reorder them, switch them off, and add collections picked by hand.
+- **Catalogue.** How many films there are by decade, genre and language, and which entries have a gap: no poster, a summary of one line, no genre, no director, no language, no country, a poor picture. Search the whole catalogue and hide or feature any film from the list.
+- **Hidden.** A hidden film is gone from browse, search, scene search, Tonight, the categories and suggestions, and its own page says "not found". Hiding asks for a reason. Restoring puts the film back everywhere at once.
+- **Site.** Whether a TMDB key is set (yes or no, never the key), the version and build that are running, and the size of each data file.
+- **Activity.** Every change made in the panel, and every sign-in, with the time.
+
+What is decided here is kept in `data/admin/curation.json`, and the activity log beside it. The folder is not in git, so it stays on the server. A change is written to a new file that then replaces the old one, so a crash cannot leave half a file. The file is checked every time it is read: anything in it that makes no sense is ignored, and if it cannot be read at all nothing is hidden and the panel says so. Set `ADMIN_DATA` to keep the folder somewhere else.
+
+**Who gets in.** Signing in compares the key in a way that takes the same time whether it is right or wrong, and five wrong tries from one address (forty from everybody together) mean a wait of up to fifteen minutes. The right key gives the browser a signed cookie that lasts twelve hours, that scripts cannot read (`HttpOnly`) and that other websites cannot send (`SameSite=Strict`). Every admin address checks that cookie on the server, and anything that changes something must also come from a page of the site itself. Changing the key signs everybody out. On a public server, run the site behind HTTPS.
+
 ## Keyboard
 
 | Where | Key | Does |
@@ -59,7 +79,7 @@ and put the key after `TMDB_KEY=`. The file is ignored by git.
 
 | Part | Language | Where |
 | --- | --- | --- |
-| Website, player, search, suggestions, night planner | TypeScript (Next.js, React) | `app/`, `components/`, `lib/` |
+| Website, player, search, suggestions, night planner, control room | TypeScript (Next.js, React) | `app/`, `components/`, `lib/` |
 | Watch-together rooms and remembered reactions | Go | `rooms/` |
 | Catalogue and subtitle collection | Python | `catalogue/` |
 
@@ -101,6 +121,7 @@ runs the type check, the tests (`test/`), the Go tests with the race detector, a
 - Sources and availability come from JustWatch through TMDB and can be out of date. Matinee does not host or embed streams of films it has no right to show; outside sources, including the ones you add yourself, open on the service itself.
 - Tonight plans from running times, moods and how well known a film is. It has not watched the films, so a pairing can be odd; that is what Swap is for. With narrow wishes (one mood, one language, one decade) there may be minutes to spare, and the page says how many. Watch together opens a room on the first film of the night: a room holds one film.
 - Reactions and rooms live in the memory of one small server. It is built for a group of friends, not for a million viewers.
+- The control room has one key and no separate accounts: everyone who has the key can do everything, and the activity log cannot say who did what. Wrong tries are counted in the memory of the server, so the count starts again when it restarts.
 - Voice search depends on the browser (Chrome, Edge and Safari have it).
 
 ## Credits
