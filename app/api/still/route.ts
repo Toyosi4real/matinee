@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { filmById } from '@/lib/catalogue'
+import { catalogue } from '@/lib/catalogue'
 import { stillUrl, WIDTHS } from '@/lib/still'
 
 /**
@@ -43,7 +43,7 @@ const read = (file: string): Promise<Buffer | null> => fs.readFile(file).catch((
 
 export async function GET(request: Request): Promise<Response> {
   const p = new URL(request.url).searchParams
-  const film = filmById.get(p.get('film') ?? '')
+  const film = catalogue().filmById.get(p.get('film') ?? '')
   const width = Number(p.get('w'))
   const second = Math.trunc(Number(p.get('t')))
   if (!film || !WIDTHS.includes(width) || !(second >= 0 && second <= film.video.seconds)) return new Response('No such still', { status: 404 })

@@ -1,4 +1,4 @@
-import { cardById } from '@/lib/catalogue'
+import { catalogue } from '@/lib/catalogue'
 import { findScenes } from '@/lib/scenes'
 import { scripts } from '@/lib/scripts'
 
@@ -7,6 +7,7 @@ export function GET(request: Request): Response {
   const p = new URL(request.url).searchParams
   const q = (p.get('q') ?? '').slice(0, 120)
   const film = p.get('film')
+  const { cardById } = catalogue()
   const all = scripts()
   const one = film ? all.get(film) : undefined
   if (film && !one) return Response.json({ scenes: [], searchable: false })

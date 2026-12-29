@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { FilmCard } from '@/components/card'
 import { Setup } from '@/components/setup'
 import { TitleCard } from '@/components/title-card'
-import { cards } from '@/lib/catalogue'
+import { catalogue } from '@/lib/catalogue'
 import { image, titles, type Raw } from '@/lib/titles'
 import { api, TmdbError } from '@/tmdb/api/api'
 import { hasKey } from '@/tmdb/api/config'
@@ -28,7 +28,7 @@ export default async function PersonPage({ params }: Props) {
   const all = [...(p.known_for_department === 'Acting' ? p.combined_credits?.cast ?? [] : p.combined_credits?.crew ?? []), ...(p.combined_credits?.cast ?? []), ...(p.combined_credits?.crew ?? [])]
   const seen = new Set<string>()
   const work = titles(all.sort((a, b) => (b.vote_count ?? 0) - (a.vote_count ?? 0))).filter((t) => !seen.has(t.type + t.id) && seen.add(t.type + t.id)).slice(0, 36)
-  const free = cards.filter((f) => f.directors.includes(p.name) || f.cast.includes(p.name)).slice(0, 12)
+  const free = catalogue().cards.filter((f) => f.directors.includes(p.name) || f.cast.includes(p.name)).slice(0, 12)
   const date = (d: string): string => new Date(`${d}T12:00:00Z`).toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })
   return (
     <div className="wrap person">

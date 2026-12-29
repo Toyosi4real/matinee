@@ -46,3 +46,6 @@ bin/
 .claude/
 .echoes.json*
 AGENTS.md
+
+# what the owner has hidden, featured and logged in the admin panel
+data/admin/

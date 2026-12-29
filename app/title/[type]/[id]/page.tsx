@@ -9,7 +9,7 @@ import { pairFor } from '@/lib/double-bill'
 import { SourceList, type Places } from '@/components/sources'
 import { TitleCard } from '@/components/title-card'
 import { Trailer } from '@/components/trailer'
-import { cards, freeByTmdb, tree } from '@/lib/catalogue'
+import { catalogue, tree } from '@/lib/catalogue'
 import { runtime } from '@/lib/film'
 import { image, titles, type Raw, type Title } from '@/lib/titles'
 import { api, TmdbError } from '@/tmdb/api/api'
@@ -45,6 +45,7 @@ export default async function TitlePage({ params, searchParams }: Props) {
   let d: Detail
   try { d = await load(type, id) } catch (e) { if (e instanceof TmdbError && e.status === 404) notFound(); return <Setup problem={e instanceof TmdbError ? e.status : 503} /> }
   if (d.adult) notFound()
+  const { cards, freeByTmdb } = catalogue()
   const name = d.title ?? d.name ?? 'Untitled'
   const year = (d.release_date ?? d.first_air_date ?? '').slice(0, 4)
   const clips = (d.videos?.results ?? []).filter((v) => v.site === 'YouTube' && /^[\w-]{6,20}$/.test(v.key))

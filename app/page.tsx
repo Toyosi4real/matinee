@@ -6,8 +6,9 @@ import { Personal } from '@/components/personal'
 import { Row } from '@/components/row'
 import { Still } from '@/components/still'
 import { TrendingRows } from '@/components/trending'
-import { cards, cardById, films, tree } from '@/lib/catalogue'
+import { catalogue, tree } from '@/lib/catalogue'
 import { decade, type Card } from '@/lib/film'
+import { leading, shelves } from '@/lib/home'
 import { namer } from '@/lib/names'
 import { newFeatures } from '@/lib/new-hero'
 
@@ -15,34 +16,15 @@ export const revalidate = 3600
 
 const name = namer(tree)
 const genreOf = (f: Card): string | undefined => (f.genres[0] ? name('genre', f.genres[0]) : undefined)
-const SHELVES: { title: string; line: string; href: string; test: (f: Card) => boolean }[] = [
-  { title: 'Shadows and bad choices', line: 'Film noir, in full', href: '/browse?branch=film-noir', test: (f) => f.branches.includes('film-noir') },
-  { title: 'Lights off', line: 'Vampires, monsters and old dark houses', href: '/browse?genre=horror', test: (f) => f.genres.includes('horror') },
-  { title: 'Pure slapstick', line: 'Chaplin, Keaton, Lloyd and friends', href: '/browse?branch=slapstick', test: (f) => f.branches.includes('slapstick') },
-  { title: 'Rockets, robots and rays', line: 'Science fiction before computers drew it', href: '/browse?genre=science-fiction', test: (f) => f.genres.includes('science-fiction') },
-  { title: 'Ten minutes or less', line: 'Whole films, shorter than a coffee break', href: '/browse?length=moment&length=short&sort=popular', test: (f) => f.minutes <= 10 },
-  { title: 'Drawn by hand', line: 'Cartoons and animation pioneers', href: '/browse?genre=animation', test: (f) => f.genres.includes('animation') },
-  { title: 'Out west', line: 'Outlaws, sheriffs and open country', href: '/browse?genre=western', test: (f) => f.genres.includes('western') },
-  { title: 'Crime does not pay', line: 'Gangsters, heists and detectives', href: '/browse?genre=crime', test: (f) => f.genres.includes('crime') && !f.branches.includes('film-noir') },
-  { title: 'The real world', line: 'Documentaries and the very first films', href: '/browse?genre=documentary', test: (f) => f.genres.includes('documentary') },
-  { title: 'Soviet cinema', line: 'Montage, comedy and fairy tales', href: '/browse?country=Soviet+Union', test: (f) => f.countries.includes('Soviet Union') },
-]
 
 export default async function Home() {
-  const fresh = await newFeatures()
-  // A different set of films leads the page each day.
+  const { cards, cardById, films, curation } = catalogue()
+  // The owner chooses whether the page opens with this week's new films or with the free ones.
+  const fresh = curation.hero === 'new' ? await newFeatures() : []
+  // The films the owner has featured lead; a different set of celebrated films fills the other places each day.
   const day = Math.floor(Date.now() / 86_400_000)
-  const worthy = films.filter((f) => f.minutes >= 40 && f.video.height >= 360 && f.summary.length > 140 && !f.note && f.genres.length > 0).slice(0, 30)
-  const features: Feature[] = Array.from({ length: Math.min(5, worthy.length) }, (_, i) => worthy[(day * 5 + i) % worthy.length]!).map((f) => ({ film: cardById.get(f.id)!, summary: f.summary, genre: name('genre', f.genres[0]!) }))
-  const used = new Set(features.map((f) => f.film.id))
-  const take = (test: (f: Card) => boolean, count = 16): Card[] => {
-    const all = cards.filter(test)
-    const fresh = all.filter((f) => !used.has(f.id)).slice(0, count)
-    const list = fresh.length >= 6 ? fresh : all.slice(0, count)
-    list.forEach((f) => used.add(f.id))
-    return list
-  }
-  const celebrated = take(() => true, 18)
+  const features: Feature[] = leading(films, curation.pins, day).map((f) => ({ film: cardById.get(f.id)!, summary: f.summary, genre: f.genres[0] ? name('genre', f.genres[0]) : 'Film' }))
+  const { celebrated, rows, used } = shelves(cards, curation, features.map((f) => f.film.id))
   const decades = [...new Set(cards.map((f) => decade(f.year)))].sort((a, b) => a - b)
 
   return (
@@ -83,7 +65,7 @@ export default async function Home() {
           })}
         </div>
       </section>
-      {SHELVES.map((s) => { const list = take(s.test); return list.length >= 4 && <Row key={s.title} title={s.title} line={s.line} href={s.href}>{list.map((f) => <FilmCard key={f.id} film={f} genre={genreOf(f)} />)}</Row> })}
+      {rows.map((r) => <Row key={r.id} title={r.title} line={r.line || undefined} href={r.href}>{r.films.map((f) => <FilmCard key={f.id} film={f} genre={genreOf(f)} />)}</Row>)}
       <section className="row wrap">
         <header className="row-head flat"><div><h2>Travel in time</h2><p>From the first moving pictures to today</p></div></header>
         <div className="chips big">{decades.map((d) => <Link key={d} href={`/browse?decade=${d}&sort=oldest`} className="chip">{d}s<small>{cards.filter((f) => decade(f.year) === d).length}</small></Link>)}</div>

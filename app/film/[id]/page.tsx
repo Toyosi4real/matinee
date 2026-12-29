@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { FilmActions } from '@/components/actions'
 import { FilmCard } from '@/components/card'
 import { Player } from '@/components/player'
-import { cardById, cards, filmById, tree } from '@/lib/catalogue'
+import { catalogue, tree } from '@/lib/catalogue'
 import { decade, runtime } from '@/lib/film'
 import { namer, reason } from '@/lib/names'
 import { alike } from '@/lib/recommend'
@@ -17,11 +17,12 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ play?: s
 const name = namer(tree)
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const film = filmById.get((await params).id)
+  const film = catalogue().filmById.get((await params).id)
   return film ? { title: `${film.title} (${film.year})`, description: film.summary.slice(0, 180) } : { title: 'Film not found' }
 }
 
 export default async function FilmPage({ params, searchParams }: Props) {
+  const { filmById, cardById, cards } = catalogue()
   const film = filmById.get((await params).id)
   if (!film) notFound()
   const sp = await searchParams

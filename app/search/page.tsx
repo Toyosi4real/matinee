@@ -5,7 +5,7 @@ import { FilmCard } from '@/components/card'
 import { TitleCard } from '@/components/title-card'
 import { score } from '@/lib/browse'
 import { SceneLine } from '@/components/scenes'
-import { cardById, cards, tree } from '@/lib/catalogue'
+import { catalogue, tree } from '@/lib/catalogue'
 import { findScenes } from '@/lib/scenes'
 import { scripts } from '@/lib/scripts'
 import { namer } from '@/lib/names'
@@ -22,6 +22,7 @@ const name = namer(tree)
 export default async function SearchPage({ searchParams }: Props) {
   const q = await asked(searchParams)
   if (!q) redirect('/browse')
+  const { cards, cardById } = catalogue()
   const free = cards.map((f) => ({ f, s: score(f, q) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s)
   const found = hasKey ? await tmdb.search.multi({ query: q }).then((r) => r.results, () => null) : null
   const fresh = found ? titles(found as never) : []

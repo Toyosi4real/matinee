@@ -2,15 +2,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Still } from '@/components/still'
 import { GROUPS, LENGTHS, values, type Group } from '@/lib/browse'
-import { cards, tree } from '@/lib/catalogue'
+import { catalogue, tree } from '@/lib/catalogue'
 import { namer } from '@/lib/names'
 
+// Made again at most once an hour, and at once when the owner hides or restores a film.
+export const revalidate = 3600
 export const metadata: Metadata = { title: 'Categories', description: 'Every way into the collection: genres and the kinds of film inside them, moods, decades, countries, languages, lengths, people and studios.' }
 
 const name = namer(tree)
-const counts = Object.fromEntries(GROUPS.map((g) => [g, new Map<string, number>()])) as Record<Group, Map<string, number>>
-for (const f of cards) for (const g of GROUPS) for (const v of values(f, g)) counts[g].set(v, (counts[g].get(v) ?? 0) + 1)
-const top = (g: Group, n: number): [string, number][] => [...counts[g]].sort((a, b) => b[1] - a[1]).slice(0, n)
 const link = (g: Group, v: string): string => `/browse?${new URLSearchParams({ [g]: v })}`
 
 function Cloud({ group, title, line, list }: { group: Group; title: string; line: string; list: [string, number][] }) {
@@ -23,6 +22,10 @@ function Cloud({ group, title, line, list }: { group: Group; title: string; line
 }
 
 export default function Categories() {
+  const { cards } = catalogue()
+  const counts = Object.fromEntries(GROUPS.map((g) => [g, new Map<string, number>()])) as Record<Group, Map<string, number>>
+  for (const f of cards) for (const g of GROUPS) for (const v of values(f, g)) counts[g].set(v, (counts[g].get(v) ?? 0) + 1)
+  const top = (g: Group, n: number): [string, number][] => [...counts[g]].sort((a, b) => b[1] - a[1]).slice(0, n)
   return (
     <div className="wrap cats">
       <header className="page-head">
