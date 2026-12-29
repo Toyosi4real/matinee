@@ -4,11 +4,11 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { score } from '@/lib/browse'
 import { loadCatalogue, type Catalogue } from '@/lib/cards'
-import { Close, Grid, Home, Mic, Reel, Search, Shelf, Star, Sun } from './icons'
+import { Close, Grid, Home, Mic, Moon, Reel, Search, Shelf, Star, Sun } from './icons'
 import { Still } from './still'
 
 const NAV = [
-  { href: '/', name: 'Home', icon: Home }, { href: '/browse', name: 'Free films', icon: Grid }, { href: '/categories', name: 'Categories', icon: Shelf },
+  { href: '/', name: 'Home', icon: Home }, { href: '/browse', name: 'Free films', icon: Grid }, { href: '/tonight', name: 'Tonight', icon: Moon }, { href: '/categories', name: 'Categories', icon: Shelf },
   { href: '/new', name: 'New and TV', icon: Star }, { href: '/moments', name: 'Moments', icon: Reel }, { href: '/library', name: 'My library', icon: Shelf },
 ]
 const active = (path: string, href: string): boolean => (href === '/' ? path === '/' : path.startsWith(href))
@@ -127,7 +127,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </footer>
       )}
       <nav className="tabs" aria-label="Main">
-        {[NAV[0]!, NAV[1]!, NAV[2]!, NAV[4]!, NAV[5]!].map((n) => <Link key={n.href} href={n.href} aria-current={active(path, n.href) ? 'page' : undefined}><n.icon /><span>{n.name.replace('Free films', 'Films').replace('My library', 'Library')}</span></Link>)}
+        {NAV.filter((n) => n.href !== '/new').map((n) => <Link key={n.href} href={n.href} aria-current={active(path, n.href) ? 'page' : undefined}><n.icon /><span>{n.name.replace('Free films', 'Films').replace('My library', 'Library')}</span></Link>)}
       </nav>
     </>
   )

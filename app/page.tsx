@@ -53,6 +53,22 @@ export default async function Home() {
       <Row title="Free to watch in full" line="The most celebrated films in the collection" href="/browse">
         {celebrated.map((f) => <FilmCard key={f.id} film={f} genre={genreOf(f)} wide />)}
       </Row>
+      <section className="row wrap">
+        <div className="tn-promo">
+          <div className="tn-promo-text">
+            <p className="eyebrow">Tonight</p>
+            <h2>How long have you got?</h2>
+            <p>Say how much time there is and what you are in the mood for. Matinee plans the night from the free films: a short to open, the main feature, intermissions, and an ending when you need one.</p>
+            <div className="chips big">
+              {[90, 150, 240].map((m) => <Link key={m} href={`/tonight?t=${m}`} className="chip">{m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`}</Link>)}
+              <Link href="/tonight" className="btn main small">Plan my night</Link>
+            </div>
+          </div>
+          <div className="tn-promo-bars" aria-hidden="true">
+            {[[7, 4, 68], [14, 5, 52, 8], [5, 3, 44, 6, 38]].map((row, r) => <span key={r}>{row.map((w, i) => <i key={i} className={w > 20 ? 'f' : w < 9 && i % 2 ? 'p' : 's'} style={{ flexGrow: w }} />)}</span>)}
+          </div>
+        </div>
+      </section>
       <section className="row">
         <header className="row-head"><div><h2>What are you in the mood for?</h2><p>Twelve moods, drawn from 130 kinds of film</p></div></header>
         <div className="moods wrap">

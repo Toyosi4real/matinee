@@ -25,7 +25,7 @@ function pick(film: Film, wanted: number): number {
   return heights.filter((p) => p <= limit).at(-1) ?? heights[0]!
 }
 
-export function Player({ film, room, autoPlay, startAt }: { film: Film; room?: Room; autoPlay?: boolean; startAt?: number }) {
+export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; room?: Room; autoPlay?: boolean; startAt?: number; onEnd?: () => void }) {
   const video = useRef<HTMLVideoElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const bar = useRef<HTMLDivElement>(null)
@@ -197,7 +197,7 @@ export function Player({ film, room, autoPlay, startAt }: { film: Film; room?: R
         onLoadedMetadata={(e) => { if (Number.isFinite(e.currentTarget.duration)) setLength(e.currentTarget.duration) }}
         onProgress={(e) => { const b = e.currentTarget.buffered; const t = e.currentTarget.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 1 && b.end(i) >= t) setLoaded(b.end(i)) }}
         onWaiting={() => { setWaiting(true); room?.stalled() }} onCanPlay={() => { setWaiting(false); room?.ready() }} onPlaying={() => { setWaiting(false); room?.ready() }}
-        onEnded={() => { if (!room) act.progress(film.id, Math.floor(length), Math.floor(length)) }}
+        onEnded={() => { if (!room) act.progress(film.id, Math.floor(length), Math.floor(length)); onEnd?.() }}
         onError={() => { if (quality !== 0 && film.video.sizes.length > 1) { const next = film.video.sizes.find(([p]) => p !== quality); if (next) { pending.current = video.current?.currentTime ?? null; setQuality(next[0]); return } } setFailed(true) }}>
         {tracks.map((t) => <track key={t.lang} kind="subtitles" src={`/api/subtitles?film=${film.id}&lang=${encodeURIComponent(t.lang)}`} srcLang={t.lang} label={t.label} />)}
       </video>
