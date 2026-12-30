@@ -57,6 +57,8 @@ img, video, svg { display: block; }
 .search-pic { width: 78px; flex: none; border-radius: 6px; overflow: hidden; }
 .search-drop b { display: block; font-weight: 650; line-height: 1.2; }
 .search-drop small { color: var(--ink2); }
+.search-drop p { color: var(--ink2); font-size: 14px; line-height: 1.4; padding: 8px 8px 2px; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .search-all { width: 100%; text-align: left; padding: 10px 8px; color: var(--accent-text); font-weight: 600; border-radius: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .search-all:hover { background: var(--bg3); }
 .meant { color: var(--accent-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; } .meant:hover { text-decoration-thickness: 2.5px; }

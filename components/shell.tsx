@@ -42,6 +42,7 @@ function SearchBox() {
 
   const found = data && text.trim().length > 1
     ? data.films.map((f) => ({ f, s: score(f, text) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 6).map((x) => x.f) : []
+  const none = data !== null && text.trim().length > 1 && found.length === 0
   const go = (q: string): void => { if (q.trim()) { setOpen(false); input.current?.blur(); router.push(`/search?q=${encodeURIComponent(q.trim())}`) } }
 
   const listen = (): void => {
@@ -52,7 +53,7 @@ function SearchBox() {
     r.lang = navigator.language; r.interimResults = true
     r.onresult = (e) => {
       const said = Array.from(e.results).map((x) => x[0]!.transcript).join(' ').replace(/[.?!]$/, '')
-      setText(said); setOpen(true)
+      setText(said); setOpen(true); setAt(-1)
       if (e.results[e.results.length - 1]!.isFinal) go(said)
     }
     r.onend = r.onerror = () => setListening(false)
@@ -61,27 +62,32 @@ function SearchBox() {
   }
 
   return (
-    <form className="search" ref={box} role="search" onSubmit={(e) => { e.preventDefault(); const pick = found[at]; if (pick) router.push(`/film/${pick.id}`); else go(text) }}>
+    <form className="search" ref={box} role="search" onSubmit={(e) => { e.preventDefault(); const pick = open ? found[at] : undefined; if (pick) { setOpen(false); input.current?.blur(); router.push(`/film/${pick.id}`) } else go(text) }}>
       <Search width={17} height={17} />
       <input ref={input} value={text} placeholder={listening ? 'Listening…' : 'Search films, people, genres'} aria-label="Search" autoComplete="off" spellCheck={false}
+        role="combobox" aria-expanded={open && found.length > 0} aria-controls="search-found" aria-autocomplete="list" aria-activedescendant={open && found[at] ? `search-${at}` : undefined}
         onFocus={() => { setOpen(true); void loadCatalogue().then(setData, () => undefined) }}
         onChange={(e) => { setText(e.target.value); setOpen(true); setAt(-1) }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') { setOpen(false); e.currentTarget.blur() }
-          if (e.key === 'ArrowDown') { e.preventDefault(); setAt((n) => Math.min(found.length - 1, n + 1)) }
+          if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setAt((n) => Math.min(found.length - 1, n + 1)) }
           if (e.key === 'ArrowUp') { e.preventDefault(); setAt((n) => Math.max(-1, n - 1)) }
         }} />
       {text && <button type="button" className="search-x" aria-label="Clear search" onClick={() => { setText(''); input.current?.focus() }}><Close width={15} height={15} /></button>}
       {canListen && <button type="button" className={`search-mic${listening ? ' on' : ''}`} aria-label={listening ? 'Stop listening' : 'Search by voice'} aria-pressed={listening} onClick={listen}><Mic width={17} height={17} /></button>}
       {!text && !listening && <kbd>/</kbd>}
-      {open && found.length > 0 && (
+      <span className="unseen" role="status">{open && data && text.trim().length > 1 ? (none ? 'No free film matches' : `${found.length} ${found.length === 1 ? 'suggestion' : 'suggestions'}`) : ''}</span>
+      {open && (found.length > 0 || none) && (
         <div className="search-drop">
-          {found.map((f, i) => (
-            <Link key={f.id} href={`/film/${f.id}`} className={i === at ? 'at' : ''} onClick={() => setOpen(false)}>
-              <span className="search-pic"><Still film={f} width={330} eager /></span>
-              <span><b>{f.title}</b><small>{[f.year, f.directors[0]].filter(Boolean).join(' · ')}</small></span>
-            </Link>
-          ))}
+          {none && <p>No free film matches. New films, people and lines said on screen may.</p>}
+          <div id="search-found" role="listbox" aria-label="Suggested films">
+            {found.map((f, i) => (
+              <Link key={f.id} id={`search-${i}`} role="option" aria-selected={i === at} href={`/film/${f.id}`} className={i === at ? 'at' : ''} onClick={() => setOpen(false)}>
+                <span className="search-pic"><Still film={f} width={330} eager /></span>
+                <span><b>{f.title}</b><small>{[f.year, f.directors[0]].filter(Boolean).join(' · ')}</small></span>
+              </Link>
+            ))}
+          </div>
           <button type="button" className="search-all" onClick={() => go(text)}>See everything for “{text.trim()}”</button>
         </div>
       )}
