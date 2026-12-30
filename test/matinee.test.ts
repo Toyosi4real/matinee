@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
 import { browse, emptyQuery, fromParams, score, toParams, toggle, arrange } from '../lib/browse.ts'
-import { excerpt } from '../lib/text.ts'
+import { excerpt, split } from '../lib/text.ts'
 import { captionsAtStart, captionsOn } from '../lib/captions.ts'
 import { pairFor } from '../lib/double-bill.ts'
 import { clock, runtime, still, toCard, type Film, type Tree } from '../lib/film.ts'
@@ -151,6 +151,12 @@ test('a text is shortened at the end of a sentence or a word, never in the middl
   assert.equal(excerpt('A count travels,  then rests a while in the town', 17), 'A count travels…')
   assert.equal(excerpt('x'.repeat(50), 20), `${'x'.repeat(19)}…`)
   for (const f of films.slice(0, 500)) { const s = excerpt(f.summary, 180); assert.ok(s.length <= 181 && (s.endsWith('…') ? f.summary.replace(/\s+/g, ' ').startsWith(s.slice(0, -1)) : true), f.title) }
+})
+
+test('a long text is split into a beginning and the rest, with nothing lost or said twice', () => {
+  assert.deepEqual(split('Born in  Oslo in 1890. She made films.\n\nThen she stopped.', 24), ['Born in Oslo in 1890.', 'She made films.\n\nThen she stopped.'])
+  assert.deepEqual(split('Born in Oslo, and then moved to Berlin', 16), ['Born in Oslo…', ', and then moved to Berlin'])
+  assert.deepEqual(split('A short life.', 50), ['A short life.', '']); assert.deepEqual(split('', 50), ['', ''])
 })
 
 test('small helpers', () => {

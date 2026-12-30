@@ -4,6 +4,7 @@ import { FilmCard } from '@/components/card'
 import { Setup } from '@/components/setup'
 import { TitleCard } from '@/components/title-card'
 import { catalogue } from '@/lib/catalogue'
+import { excerpt, split } from '@/lib/text'
 import { image, titles, type Raw } from '@/lib/titles'
 import { api, TmdbError } from '@/tmdb/api/api'
 import { hasKey } from '@/tmdb/api/config'
@@ -15,7 +16,10 @@ const load = (id: string): Promise<Person> => api.fetcher<Person>({ endpoint: `p
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params
   if (!hasKey || !/^\d{1,9}$/.test(id)) return {}
-  return { title: (await load(id).catch(() => null))?.name }
+  const p = await load(id).catch(() => null)
+  if (!p || p.adult) return {}
+  const description = excerpt(p.biography ?? '', 180) || undefined
+  return { title: p.name, description, openGraph: { type: 'profile', siteName: 'Matinee', title: p.name, description, images: p.profile_path ? [image(p.profile_path, 'h632')] : [] }, twitter: { card: 'summary' } }
 }
 
 export default async function PersonPage({ params }: Props) {
@@ -29,6 +33,7 @@ export default async function PersonPage({ params }: Props) {
   const seen = new Set<string>()
   const work = titles(all.sort((a, b) => (b.vote_count ?? 0) - (a.vote_count ?? 0))).filter((t) => !seen.has(t.type + t.id) && seen.add(t.type + t.id)).slice(0, 36)
   const free = catalogue().cards.filter((f) => f.directors.includes(p.name) || f.cast.includes(p.name)).slice(0, 12)
+  const [start, rest] = split(p.biography ?? '', 420)
   const date = (d: string): string => new Date(`${d}T12:00:00Z`).toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })
   return (
     <div className="wrap person">
@@ -38,7 +43,7 @@ export default async function PersonPage({ params }: Props) {
           <p className="eyebrow">{p.known_for_department === 'Acting' ? 'Actor' : p.known_for_department ?? 'Film-maker'}</p>
           <h1 className="display">{p.name}</h1>
           <p className="muted">{[p.birthday && `Born ${date(p.birthday)}`, p.place_of_birth, p.deathday && `Died ${date(p.deathday)}`].filter(Boolean).join(' · ')}</p>
-          {p.biography && <details className="bio"><summary>{p.biography.slice(0, 420)}{p.biography.length > 420 && '… '}{p.biography.length > 420 && <u>Read more</u>}</summary>{p.biography.length > 420 && <p>{p.biography.slice(420)}</p>}</details>}
+          {start && (rest ? <details className="bio"><summary>{start} <u>Read more</u></summary>{rest.split(/\n+/).map((text, i) => <p key={i}>{text}</p>)}</details> : <p className="bio">{start}</p>)}
         </div>
       </header>
       {free.length > 0 && <section><h2 className="sub">Free to watch here, in full</h2><div className="grid">{free.map((f) => <FilmCard key={f.id} film={f} />)}</div></section>}

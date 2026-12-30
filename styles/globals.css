@@ -331,8 +331,8 @@ body:has(.hero) .top:not(.down) .search-drop { --ink: var(--ink-pop, #eeecf8); -
 .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 18px 12px; } .cast a { display: grid; gap: 2px; justify-items: center; text-align: center; font-size: 14px; } .cast small { color: var(--ink3); font-size: 12.5px; }
 .face { width: 96px; height: 96px; border-radius: 99px; overflow: hidden; background: var(--bg3); margin-bottom: 6px; display: block; } .face img { width: 100%; height: 100%; object-fit: cover; } .cast a:hover .face { box-shadow: 0 0 0 2px var(--accent); }
 .face.big { width: clamp(140px, 18vw, 240px); height: auto; aspect-ratio: 4 / 5; border-radius: 18px; flex: none; }
-.person-top { display: flex; gap: 36px; align-items: end; padding-block: 44px 10px; } .person-top > div { display: grid; gap: 12px; } .person-top h1 { font-size: clamp(38px, 6vw, 84px); }
-.bio summary { list-style: none; cursor: pointer; color: var(--ink2); max-width: 75ch; line-height: 1.6; } .bio summary::-webkit-details-marker { display: none; } .bio[open] u { display: none; } .bio p { color: var(--ink2); max-width: 75ch; line-height: 1.6; white-space: pre-line; } .bio u { color: var(--accent-text); text-decoration: none; font-weight: 650; }
+.person-top { display: flex; gap: 36px; align-items: end; padding-block: 44px 10px; } .person-top > div { display: grid; gap: 12px; } .person-top h1 { font-size: clamp(38px, 6vw, 84px); } .person-top:has(.bio[open]) { align-items: start; }
+.bio summary { list-style: none; cursor: pointer; color: var(--ink2); max-width: 75ch; line-height: 1.6; } .bio summary::-webkit-details-marker { display: none; } .bio[open] u { display: none; } .bio p, p.bio { color: var(--ink2); max-width: 75ch; line-height: 1.6; } .bio summary + p, .bio p + p { margin-top: 12px; } .bio u { color: var(--accent-text); text-decoration: none; font-weight: 650; }
 .search-page section { margin-bottom: 44px; }
 
 /* Moments */
