@@ -5,24 +5,38 @@ export interface Pick { film: Card; because: { film: Card; share: string } }
 
 const RARE = (n: number, all: number): number => Math.log(all / (1 + n))
 type Trait = [kind: string, value: string, weight: number]
-const traits = (f: Card): Trait[] => [
+const listTraits = (f: Card): Trait[] => [
   ...f.directors.map((v): Trait => ['director', v, 1.6]), ...f.cast.slice(0, 4).map((v): Trait => ['actor', v, 1]),
   ...f.branches.map((v): Trait => ['branch', v, 1]), ...f.genres.map((v): Trait => ['genre', v, 0.35]),
   ...f.studios.map((v): Trait => ['studio', v, 0.3]), ...f.countries.map((v): Trait => ['country', v, 0.2]), ['decade', String(decade(f.year)), 0.25],
 ]
 
+/** A film's traits and the set of their names, and how many films have each. Both stay the same as long as the films do, so they are worked out once. */
+interface Known { list: [key: string, trait: Trait][]; keys: Set<string> }
+const traitsKnown = new WeakMap<Card, Known>()
+function traits(f: Card): Known {
+  let t = traitsKnown.get(f)
+  if (!t) { const list = listTraits(f).map((x): [string, Trait] => [`${x[0]}:${x[1]}`, x]); t = { list, keys: new Set(list.map(([k]) => k)) }; traitsKnown.set(f, t) }
+  return t
+}
+const tallies = new WeakMap<Card[], Map<string, number>>()
+function tally(all: Card[]): Map<string, number> {
+  let seen = tallies.get(all)
+  if (!seen) { seen = new Map(); for (const f of all) for (const [k] of traits(f).list) seen.set(k, (seen.get(k) ?? 0) + 1); tallies.set(all, seen) }
+  return seen
+}
+
 /** What two films share, rarest first, scored so that a shared director counts for more than a shared country. */
 export function similarity(all: Card[]): (a: Card, b: Card) => { score: number; share: Trait | null } {
-  const seen = new Map<string, number>()
-  for (const f of all) for (const [k, v] of traits(f)) seen.set(`${k}:${v}`, (seen.get(`${k}:${v}`) ?? 0) + 1)
+  const seen = tally(all)
   return (a, b) => {
-    const own = new Set(traits(a).map(([k, v]) => `${k}:${v}`))
+    const own = traits(a).keys
     let score = 0
     let share: Trait | null = null
     let best = 0
-    for (const t of traits(b)) {
-      if (!own.has(`${t[0]}:${t[1]}`)) continue
-      const worth = t[2] * RARE(seen.get(`${t[0]}:${t[1]}`)!, all.length)
+    for (const [key, t] of traits(b).list) {
+      if (!own.has(key)) continue
+      const worth = t[2] * RARE(seen.get(key)!, all.length)
       score += worth
       if (worth > best) { best = worth; share = t }
     }
