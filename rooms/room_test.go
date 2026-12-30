@@ -101,6 +101,41 @@ func TestPausingWhileTheRoomWaitsStaysPaused(t *testing.T) {
 	}
 }
 
+func TestPlayingOrSeekingStillWaitsForSomeoneWhoIsLoading(t *testing.T) {
+	c, r, ann, ben := setup(t)
+	r.Handle(ann.ID, Request{Type: "play", Position: 10})
+	r.Handle(ben.ID, Request{Type: "stalled"})
+	// Ann skips ahead while the room waits for Ben. The room moves, and goes on waiting.
+	r.Handle(ann.ID, Request{Type: "seek", Position: 90})
+	c.add(2 * time.Second)
+	if s := last(ann, "state"); r.state.Playing || !r.state.Holding || r.position() != 90 || s == nil || !s.State.Holding {
+		t.Fatalf("a seek ended the wait for Ben: %+v", r.state)
+	}
+	// She pauses and presses play again before his film has loaded: still waiting, not playing without him.
+	r.Handle(ann.ID, Request{Type: "pause", Position: 90})
+	r.Handle(ann.ID, Request{Type: "play", Position: 90})
+	if r.state.Playing || !r.state.Holding || r.state.By != "Ann" {
+		t.Fatalf("play did not wait for Ben: %+v", r.state)
+	}
+	r.Handle(ben.ID, Request{Type: "ready"})
+	c.add(time.Second)
+	if !r.state.Playing || r.state.Holding || r.position() != 91 {
+		t.Fatalf("the film did not start once Ben had loaded: %+v at %v", r.state, r.position())
+	}
+	// A seek while the film is paused stays paused, and nobody is waited for after twenty seconds.
+	r.Handle(ann.ID, Request{Type: "pause", Position: 95})
+	r.Handle(ben.ID, Request{Type: "stalled"})
+	r.Handle(ann.ID, Request{Type: "seek", Position: 30})
+	if r.state.Playing || r.state.Holding || r.position() != 30 {
+		t.Fatalf("a seek while paused changed more than the place: %+v", r.state)
+	}
+	c.add(maxWait + time.Second)
+	r.Handle(ann.ID, Request{Type: "play", Position: 30})
+	if !r.state.Playing || r.state.Holding {
+		t.Fatalf("the room waited for someone who has been loading too long: %+v", r.state)
+	}
+}
+
 func TestNamesAndMessagesAreCleaned(t *testing.T) {
 	_, r, ann, _ := setup(t)
 	odd, _ := r.Join("  \u202eevil\n name " + strings.Repeat("x", 100))

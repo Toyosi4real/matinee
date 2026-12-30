@@ -159,15 +159,26 @@ func (r *Room) Leave(id int) {
 	}
 }
 
-// release starts the film again once nobody is loading any more, or has been for too long.
-func (r *Room) release() {
-	if !r.state.Holding {
-		return
-	}
+// loading says whether somebody's film is still loading, and has not been for too long to wait for.
+func (r *Room) loading() bool {
 	for _, m := range r.members {
 		if !m.Ready && r.now().Sub(m.stalled) < maxWait {
-			return
+			return true
 		}
+	}
+	return false
+}
+
+// start plays the film from a position, unless somebody is still loading: then the room waits there for them.
+func (r *Room) start(position float64, by string) {
+	r.set(!r.loading(), position, by)
+	r.state.Holding = !r.state.Playing
+}
+
+// release starts the film again once nobody is loading any more, or has been for too long.
+func (r *Room) release() {
+	if !r.state.Holding || r.loading() {
+		return
 	}
 	r.state.Holding = false
 	r.set(true, r.state.Position, r.state.By)
@@ -196,13 +207,20 @@ func (r *Room) Handle(id int, q Request) {
 		default:
 		}
 		r.release()
-	case "play", "pause":
+	case "play":
+		r.start(q.Position, m.Name)
+		r.announce()
+	case "pause":
 		r.state.Holding = false
-		r.set(q.Type == "play", q.Position, m.Name)
+		r.set(false, q.Position, m.Name)
 		r.announce()
 	case "seek":
-		r.set(r.state.Playing || r.state.Holding, q.Position, m.Name)
-		r.state.Holding = false
+		// A film that was playing, or waiting to, goes on from the new place; a paused one stays paused there.
+		if r.state.Playing || r.state.Holding {
+			r.start(q.Position, m.Name)
+		} else {
+			r.set(false, q.Position, m.Name)
+		}
 		r.announce()
 	case "stalled":
 		if !m.Ready {
