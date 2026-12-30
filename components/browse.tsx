@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ARRANGE, arrange, browse, fromParams, GROUPS, KINDS, LENGTHS, picked, SORTS, toParams, toggle, type Arrange, type Group, type Query, type Sort } from '@/lib/browse'
+import { ARRANGE, arrange, browse, fold, fromParams, GROUPS, KINDS, LENGTHS, picked, SORTS, toParams, toggle, type Arrange, type Group, type Query, type Sort } from '@/lib/browse'
 import { useCatalogue } from '@/lib/cards'
 import { GROUP_NAMES, namer } from '@/lib/names'
 import { didYouMean } from '@/lib/spelling'
@@ -18,8 +18,8 @@ function Facet({ group, options, chosen, name, onPick }: { group: Group; options
   const [all, setAll] = useState(false)
   const [find, setFind] = useState('')
   const long = options.length > 20
-  const wanted = find.trim().toLowerCase()
-  const list = options.filter(([v]) => !wanted || name(v).toLowerCase().includes(wanted))
+  const wanted = fold(find)
+  const list = options.filter(([v]) => !wanted || fold(name(v)).includes(wanted))
   const shown = all || wanted ? list.slice(0, 200) : list.slice(0, 8)
   if (options.length === 0) return null
   return (
