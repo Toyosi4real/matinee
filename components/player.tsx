@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { captionsAtStart, captionsOn } from '@/lib/captions'
 import { clock, still, type Film } from '@/lib/film'
-import { target, type Room } from '@/lib/room'
+import { follow, type Room } from '@/lib/room'
 import { Echoes } from './echoes'
 import { act, load } from '@/lib/store'
 import { Back10, Captions, Check, Full, Gear, Mini, Mute, Pause, Play, Skip10, Sound } from './icons'
@@ -108,6 +108,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
     if (!v) return
     setStarted(true)
     const r = roomRef.current
+    if (r && v.ended) { r.play(0); return } // the film is over: play means watching it again, together
     if (r) { if (r.state?.playing || r.state?.holding) r.pause(v.currentTime); else r.play(v.currentTime); return }
     if (v.paused) v.play().catch(() => undefined); else v.pause()
   }, [])
@@ -143,10 +144,10 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
     const s = room?.state
     if (!v || !room || !s || !src) return
     const apply = (): void => {
-      const want = Math.min(target(s, room.offset), Math.max(0, (v.duration || length) - 0.3))
-      if (Math.abs(v.currentTime - want) > (s.playing ? 0.8 : 0.08)) v.currentTime = want
-      if (s.playing && v.paused) v.play().then(() => setBlocked(false), () => setBlocked(true))
-      if (!s.playing && !v.paused) v.pause()
+      const next = follow(s, room.offset, { at: v.currentTime, length: v.duration || length, paused: v.paused })
+      if (next.seek !== null) v.currentTime = next.seek
+      if (next.play) v.play().then(() => setBlocked(false), () => setBlocked(true))
+      if (next.pause) v.pause()
     }
     apply()
     const timer = setInterval(apply, 2000)

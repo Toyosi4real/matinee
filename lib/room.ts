@@ -13,6 +13,18 @@ interface Message { type: string; state?: RoomState; people?: Person[]; chat?: C
 /** Where the film should be right now, given the room's state and how far our clock is from the server's. */
 export const target = (s: RoomState, offset: number, now = Date.now()): number => (s.playing ? s.position + Math.max(0, now + offset - s.at) / 1000 : s.position)
 
+/**
+ * What a video has to do to be where the room is. When the room's clock has run past the end, the film is over and stays over:
+ * a video that has ended starts from the beginning when it is told to play, so it must not be told to.
+ */
+export function follow(s: RoomState, offset: number, video: { at: number; length: number; paused: boolean }, now = Date.now()): { seek: number | null; play: boolean; pause: boolean } {
+  const end = Math.max(0, video.length - 0.3)
+  const want = target(s, offset, now)
+  const over = want >= end
+  const to = Math.min(want, end)
+  return { seek: Math.abs(video.at - to) > (s.playing ? 0.8 : 0.08) ? to : null, play: s.playing && video.paused && !over, pause: !s.playing && !video.paused }
+}
+
 export interface Room {
   status: Status; state: RoomState | null; people: Person[]; chat: ChatLine[]; you: number; offset: number; burst: Burst | null
   play: (position: number) => void; pause: (position: number) => void; seek: (position: number) => void; stalled: () => void; ready: () => void; say: (text: string) => void; react: (kind: string) => void

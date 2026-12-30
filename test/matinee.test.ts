@@ -9,7 +9,7 @@ import { fill, read, valid } from '../lib/my-sources.ts'
 import { namer, reason } from '../lib/names.ts'
 import { lines } from '../lib/poster.ts'
 import { alike, recommend } from '../lib/recommend.ts'
-import { target } from '../lib/room.ts'
+import { follow, target } from '../lib/room.ts'
 import { findScenes, marked, plain, type Script } from '../lib/scenes.ts'
 import { isOurStill, stillUrl } from '../lib/still.ts'
 import { didYouMean, distance } from '../lib/spelling.ts'
@@ -162,6 +162,16 @@ test('a room clock: everyone works out the same moment', () => {
   assert.equal(target(s, 500, 11_500), 42) // a clock half a second behind the server
   assert.equal(target({ ...s, playing: false }, 0, 99_000), 40)
   assert.equal(target(s, 0, 5_000), 40) // never before the moment it was started from
+})
+
+test('a room does not start the film again when it has ended', () => {
+  const s = { film: 'Q1', playing: true, position: 40, at: 10_000, by: '', holding: false }
+  assert.deepEqual(follow(s, 0, { at: 42, length: 60, paused: true }, 12_000), { seek: null, play: true, pause: false })
+  assert.deepEqual(follow(s, 0, { at: 30, length: 60, paused: false }, 12_000), { seek: 42, play: false, pause: false })
+  // The room's clock runs on past the end. A video that has ended would begin again if it were told to play.
+  assert.deepEqual(follow(s, 0, { at: 60, length: 60, paused: true }, 90_000), { seek: null, play: false, pause: false })
+  assert.deepEqual(follow(s, 0, { at: 10, length: 60, paused: true }, 90_000), { seek: 59.7, play: false, pause: false }) // arriving after the end
+  assert.deepEqual(follow({ ...s, playing: false }, 0, { at: 42, length: 60, paused: false }, 12_000), { seek: 40, play: false, pause: true })
 })
 
 const script: Script = { lang: 'en', lines: [[10, 'Good evening.'], [14, 'I never drink…'], [17, 'wine.'], [60, 'Listen to them, children of the night.'], [64, 'What music they make!'], [300, 'The night is young']] }
