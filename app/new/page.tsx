@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { Setup } from '@/components/setup'
 import { TitleCard } from '@/components/title-card'
 import { tree } from '@/lib/catalogue'
@@ -37,6 +38,8 @@ export default async function NewPage({ searchParams }: { searchParams: Promise<
     return s ? `/new?${s}` : '/new'
   }
   const flip = (b: string): string[] => (branch.includes(b) ? branch.filter((x) => x !== b) : [...branch, b])
+  // An old link can point past the end of a list that has become shorter. The last page is what is meant, not "nothing matches".
+  if (page > pages && pages > 0) redirect(link({ page: pages > 1 ? String(pages) : undefined }))
   return (
     <div className="wrap newpage">
       <header className="page-head">
