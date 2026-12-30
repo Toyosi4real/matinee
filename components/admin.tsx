@@ -176,7 +176,10 @@ function CatalogueTab({ cur, act }: { cur: CurationView; act: Do }) {
   // The list is fetched again after every change, so each film shows what is true of it now.
   const stamp = `${cur.hidden.map((h) => h.id).join()}|${cur.pins.map((p) => p.id).join()}`
   useEffect(() => { ask<Health & { hidden: number }>('health').then(setHealth, (e: Error) => setFailed(e.message)) }, [])
+  // The search the list is for. An answer to an earlier one may arrive after it, and must not take its place.
+  const wanted = useRef('')
   const load = useCallback((from: number, keep: number): Promise<void> => ask<{ films: Listed[]; total: number; more: boolean }>(`films?${new URLSearchParams({ q, issue, from: String(from) })}`).then((d) => {
+    if (wanted.current !== `${issue} ${q}`) return
     setFailed('')
     setList((old) => (from > 0 && old ? { ...d, films: [...old.films, ...d.films] } : d))
     shown.current = Math.max(keep, from + d.films.length)
@@ -191,7 +194,7 @@ function CatalogueTab({ cur, act }: { cur: CurationView; act: Do }) {
     }, 200)
     return () => { live = false; clearTimeout(wait) }
   }, [load, stamp])
-  useEffect(() => { shown.current = 0 }, [q, issue])
+  useEffect(() => { shown.current = 0; wanted.current = `${issue} ${q}` }, [q, issue])
   const names = Object.fromEntries(ISSUES.map((i) => [i.id, i.name])) as Record<IssueId, string>
   return (
     <>
