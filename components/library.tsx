@@ -17,8 +17,10 @@ export function Library() {
   const params = useSearchParams()
   const saved = useSaved()
   const { data, failed, retry } = useCatalogue()
+  // The tab is part of the address, so a reload, the back button and a link such as /library?tab=later all land on it.
   const wanted = params.get('tab') as Tab | null
-  const [tab, setTab] = useState<Tab>(TABS.some(([t]) => t === wanted) ? wanted! : 'for-you')
+  const tab: Tab = TABS.some(([t]) => t === wanted) ? wanted! : 'for-you'
+  const setTab = (id: Tab): void => history.replaceState(null, '', id === 'for-you' ? '/library' : `/library?tab=${id}`)
   const [fresh, setFresh] = useState('')
   const [sure, setSure] = useState('')
   const picks = useMemo(() => (data ? recommend(data.films, { liked: saved.liked, disliked: saved.disliked, watched: saved.history.map((h) => h.id) }, reason(data.tree), 24) : []), [data, saved.liked, saved.disliked, saved.history])
