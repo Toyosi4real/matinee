@@ -196,6 +196,12 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
     return () => removeEventListener('keydown', key)
   }, [toggle, seek, full, flash, wake, tracks, length])
 
+  // A press outside an open menu closes the menu, and does nothing else: the film must not stop because of it.
+  const closing = useRef(false)
+  const press = (e: React.PointerEvent): void => {
+    closing.current = menu !== '' && !(e.target as Element).closest('.p-menu')
+    if (closing.current) setMenu('')
+  }
   const at = (e: React.PointerEvent): { x: number; t: number } => {
     const r = bar.current!.getBoundingClientRect()
     const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))
@@ -206,9 +212,9 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
   const names = room?.people.filter((p) => !p.ready).map((p) => p.name) ?? []
 
   return (
-    <div ref={box} className={`player${hidden ? ' idle' : ''}`} onPointerMove={wake} onPointerLeave={() => playing && setIdle(true)}>
+    <div ref={box} className={`player${hidden ? ' idle' : ''}`} onPointerDownCapture={press} onPointerMove={wake} onPointerLeave={() => playing && setIdle(true)}>
       <video ref={video} className="p-video" playsInline preload="metadata" poster={still({ id: film.id, seconds: film.video.seconds }, 1280)} tabIndex={-1}
-        onClick={() => { toggle(); wake() }} onDoubleClick={full}
+        onClick={() => { if (!closing.current) toggle(); wake() }} onDoubleClick={full}
         onPlay={() => { setPlaying(true); setStarted(true); wake() }} onPause={() => setPlaying(false)}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => { if (Number.isFinite(e.currentTarget.duration)) setLength(e.currentTarget.duration) }}
