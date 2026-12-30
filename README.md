@@ -76,7 +76,7 @@ The room server takes part too. `npm start` hands it the same key, and it lists 
 | | `C` | Subtitles on or off |
 | | `<` `>` | Slower or faster, except in a room, where everyone plays at the same speed |
 | | `F` | Full screen |
-| Moments | `↓` or `J`, `↑` or `K` | Next or previous moment (`M`: sound) |
+| Moments | `↓` or `J`, `↑` or `K` | Next or previous moment (`M`: sound, `Space`: pause) |
 
 ## How it is built
 

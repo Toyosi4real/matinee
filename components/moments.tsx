@@ -6,27 +6,25 @@ import { useCatalogue } from '@/lib/cards'
 import { COMMONS, moment, runtime, type Card } from '@/lib/film'
 import { namer } from '@/lib/names'
 import { act, useSaved } from '@/lib/store'
-import { Check, Clock, Down, Mute, Play, Sound, Up } from './icons'
+import { Check, Clock, Down, Mute, Pause, Play, Sound, Up } from './icons'
 import { Still } from './still'
 
 const noise = (id: string, seed: number): number => { let h = seed; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619); return (h ^ (h >>> 13)) >>> 0 }
 
-function Slide({ film, on, near, sound, genre, part }: { film: Card; on: boolean; near: boolean; sound: boolean; genre?: string; part: number }) {
+function Slide({ film, on, near, sound, genre, part, paused, onPause }: { film: Card; on: boolean; near: boolean; sound: boolean; genre?: string; part: number; paused: boolean; onPause: () => void }) {
   const video = useRef<HTMLVideoElement>(null)
   const [ready, setReady] = useState(false)
-  const [paused, setPaused] = useState(false)
   const saved = useSaved()
   useEffect(() => {
     const v = video.current
     if (!v) return
     if (on && !paused) v.play().catch(() => undefined); else v.pause()
   }, [on, paused, near])
-  useEffect(() => { if (!on) setPaused(false) }, [on])
   const liked = saved.liked.includes(film.id)
   const later = saved.later.includes(film.id)
   return (
     <article className="slide" data-id={film.id} aria-label={film.title}>
-      <div className="slide-pic" onClick={() => setPaused(!paused)}>
+      <div className="slide-pic" onClick={onPause}>
         <Still film={film} width={960} eager={near} />
         {near && film.clip && <video ref={video} src={`${COMMONS}${film.clip}#t=${moment(film.seconds, part)}`} muted={!sound || film.silent} playsInline loop preload={on ? 'auto' : 'metadata'} className={ready ? 'in' : ''} onPlaying={() => setReady(true)} />}
         {on && paused && <i className="slide-paused"><Play width={34} height={34} /></i>}
@@ -51,6 +49,9 @@ export function Moments({ trailers }: { trailers: boolean }) {
   const [seed, setSeed] = useState(0)
   const [at, setAt] = useState(0)
   const [sound, setSound] = useState(false)
+  // Only the moment on screen can be paused, and moving on starts the next one.
+  const [paused, setPaused] = useState(false)
+  useEffect(() => { setPaused(false) }, [at, tab])
   const [clips, setClips] = useState<TrailerItem[] | null>(null)
   const [lost, setLost] = useState(false)
   const feed = useRef<HTMLDivElement>(null)
@@ -81,6 +82,8 @@ export function Moments({ trailers }: { trailers: boolean }) {
       if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); go(1) }
       if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); go(-1) }
       if (e.key === 'm') setSound((s) => !s)
+      // A button or link that has the focus keeps Space for itself.
+      if (e.key === ' ' && tab === 'films' && !(e.target instanceof HTMLElement && e.target.closest('button, a'))) { e.preventDefault(); setPaused((p) => !p) }
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
@@ -95,7 +98,7 @@ export function Moments({ trailers }: { trailers: boolean }) {
       <div className="moments-feed" ref={feed}>
         {failed && <div className="slide msg"><p>The films could not be loaded.</p><button type="button" className="btn main" onClick={retry}>Try again</button></div>}
         {tab === 'films' && !failed && films.length === 0 && <div className="slide msg" role="status"><p>Finding moments…</p></div>}
-        {tab === 'films' && films.map((f, i) => <div key={f.id} data-n={i} className="slide-wrap"><Slide film={f} on={i === at} near={Math.abs(i - at) <= 1} sound={sound} genre={f.genres[0] && name ? name('genre', f.genres[0]) : undefined} part={0.25 + (noise(f.id, 7) % 40) / 100} /></div>)}
+        {tab === 'films' && films.map((f, i) => <div key={f.id} data-n={i} className="slide-wrap"><Slide film={f} on={i === at} near={Math.abs(i - at) <= 1} sound={sound} paused={i === at && paused} onPause={() => setPaused((p) => !p)} genre={f.genres[0] && name ? name('genre', f.genres[0]) : undefined} part={0.25 + (noise(f.id, 7) % 40) / 100} /></div>)}
         {tab === 'trailers' && lost && <div className="slide msg"><p>This week’s trailers could not be loaded.</p><button type="button" className="btn main" onClick={() => setLost(false)}>Try again</button></div>}
         {tab === 'trailers' && clips === null && !lost && <div className="slide msg" role="status"><p>Finding this week’s trailers…</p></div>}
         {tab === 'trailers' && clips?.length === 0 && <div className="slide msg"><p>There are no new trailers this week.</p></div>}
@@ -115,6 +118,7 @@ export function Moments({ trailers }: { trailers: boolean }) {
         ))}
       </div>
       <div className="moments-nav">
+        {tab === 'films' && <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? 'Play' : 'Pause'}>{paused ? <Play /> : <Pause />}</button>}
         <button type="button" onClick={() => setSound(!sound)} aria-label={sound ? 'Mute' : 'Turn sound on'} aria-pressed={sound}>{sound ? <Sound /> : <Mute />}</button>
         <button type="button" onClick={() => go(-1)} aria-label="Previous" disabled={at === 0}><Down style={{ transform: 'rotate(180deg)' }} /></button>
         <button type="button" onClick={() => go(1)} aria-label="Next" disabled={at >= count - 1}><Down /></button>
