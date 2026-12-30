@@ -82,7 +82,7 @@ function SearchBox() {
               <span><b>{f.title}</b><small>{[f.year, f.directors[0]].filter(Boolean).join(' · ')}</small></span>
             </Link>
           ))}
-          <button type="submit" className="search-all" onClick={() => setAt(-1)}>See everything for “{text.trim()}”</button>
+          <button type="button" className="search-all" onClick={() => go(text)}>See everything for “{text.trim()}”</button>
         </div>
       )}
     </form>
