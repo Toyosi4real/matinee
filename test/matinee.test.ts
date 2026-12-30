@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
 import { browse, emptyQuery, fromParams, score, toParams, toggle, arrange } from '../lib/browse.ts'
+import { excerpt } from '../lib/text.ts'
 import { captionsAtStart, captionsOn } from '../lib/captions.ts'
 import { pairFor } from '../lib/double-bill.ts'
 import { clock, runtime, still, toCard, type Film, type Tree } from '../lib/film.ts'
@@ -140,6 +141,16 @@ test('subtitles stay off once they are switched off, and switching them on alway
   const both = [{ lang: 'de' }, { lang: 'en' }, { lang: 'fr' }]
   assert.equal(captionsAtStart(both, 'fr', false), 'fr'); assert.equal(captionsAtStart(both, 'fr', true), ''); assert.equal(captionsAtStart(both, 'ja', false), ''); assert.equal(captionsAtStart(both, '', false), '')
   assert.equal(captionsOn(both, 'fr'), 'fr'); assert.equal(captionsOn(both, 'ja'), 'en'); assert.equal(captionsOn([{ lang: 'de' }], 'fr'), 'de'); assert.equal(captionsOn([], 'fr'), '')
+})
+
+test('a text is shortened at the end of a sentence or a word, never in the middle of one', () => {
+  assert.equal(excerpt('Short enough.', 20), 'Short enough.')
+  assert.equal(excerpt('A count travels by sea. The town does not know yet.', 30), 'A count travels by sea.')
+  assert.equal(excerpt('No. A count travels by sea to a town that does not know yet', 30), 'No. A count travels by sea to…')
+  assert.equal(excerpt('A silent film by F. W. Murnau of Germany', 24), 'A silent film by F. W…')
+  assert.equal(excerpt('A count travels,  then rests a while in the town', 17), 'A count travels…')
+  assert.equal(excerpt('x'.repeat(50), 20), `${'x'.repeat(19)}…`)
+  for (const f of films.slice(0, 500)) { const s = excerpt(f.summary, 180); assert.ok(s.length <= 181 && (s.endsWith('…') ? f.summary.replace(/\s+/g, ' ').startsWith(s.slice(0, -1)) : true), f.title) }
 })
 
 test('small helpers', () => {

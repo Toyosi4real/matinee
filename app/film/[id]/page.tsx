@@ -6,6 +6,7 @@ import { FilmCard } from '@/components/card'
 import { Player } from '@/components/player'
 import { catalogue, tree } from '@/lib/catalogue'
 import { decade, runtime } from '@/lib/film'
+import { excerpt } from '@/lib/text'
 import { namer, reason } from '@/lib/names'
 import { alike } from '@/lib/recommend'
 import { Rating } from '@/components/rating'
@@ -18,7 +19,11 @@ const name = namer(tree)
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const film = catalogue().filmById.get((await params).id)
-  return film ? { title: `${film.title} (${film.year})`, description: film.summary.slice(0, 180) } : { title: 'Film not found' }
+  if (!film) return { title: 'Film not found' }
+  const title = `${film.title} (${film.year})`
+  const description = excerpt(film.summary, 180)
+  // What a chat or a social site shows when somebody shares the link.
+  return { title, description, openGraph: { type: 'video.movie', siteName: 'Matinee', title, description, images: film.art ? [film.art.url] : [] }, twitter: { card: 'summary' } }
 }
 
 export default async function FilmPage({ params, searchParams }: Props) {

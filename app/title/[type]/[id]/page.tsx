@@ -11,6 +11,7 @@ import { TitleCard } from '@/components/title-card'
 import { Trailer } from '@/components/trailer'
 import { catalogue, tree } from '@/lib/catalogue'
 import { runtime } from '@/lib/film'
+import { excerpt } from '@/lib/text'
 import { image, titles, type Raw, type Title } from '@/lib/titles'
 import { api, TmdbError } from '@/tmdb/api/api'
 import { hasKey } from '@/tmdb/api/config'
@@ -34,7 +35,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { type, id } = await params
   if (!hasKey || !/^(movie|tv)$/.test(type) || !/^\d{1,9}$/.test(id)) return {}
   const d = await load(type, id).catch(() => null)
-  return d ? { title: d.title ?? d.name, description: d.overview?.slice(0, 180) } : {}
+  if (!d || d.adult) return {}
+  const title = d.title ?? d.name
+  const description = excerpt(d.overview ?? '', 180) || undefined
+  const picture = d.backdrop_path ?? d.poster_path
+  return { title, description, openGraph: { type: type === 'tv' ? 'video.tv_show' : 'video.movie', siteName: 'Matinee', title, description, images: picture ? [image(picture, 'w780')] : [] }, twitter: { card: d.backdrop_path ? 'summary_large_image' : 'summary' } }
 }
 
 export default async function TitlePage({ params, searchParams }: Props) {
