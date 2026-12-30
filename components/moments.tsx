@@ -76,7 +76,8 @@ export function Moments({ trailers }: { trailers: boolean }) {
   const go = (by: number): void => { feed.current?.querySelector(`[data-n="${Math.min(count - 1, Math.max(0, at + by))}"]`)?.scrollIntoView({ behavior: 'smooth' }) }
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
-      if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
+      // With Cmd, Ctrl or Alt these letters belong to the browser: Cmd+M must not also turn the sound on.
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return
       if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); go(1) }
       if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); go(-1) }
       if (e.key === 'm') setSound((s) => !s)
