@@ -24,6 +24,7 @@ import (
 const (
 	maxRooms = 500
 	keepFor  = 30 * time.Minute
+	spareFor = 2 * time.Minute // how long an empty room is safe when every room is in use
 	// Without 0, O, 1, I and L, so a code can be read out loud.
 	letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 )
@@ -61,6 +62,22 @@ func (h *Hub) sweep() {
 			delete(h.rooms, code)
 		}
 	}
+}
+
+// makeWay closes the room that has stood empty the longest, so rooms nobody came back to cannot keep everybody else out.
+// The caller holds h.mu.
+func (h *Hub) makeWay() bool {
+	oldest, longest := "", spareFor
+	for code, r := range h.rooms {
+		if idle := r.idle(); idle > longest {
+			oldest, longest = code, idle
+		}
+	}
+	if oldest == "" {
+		return false
+	}
+	delete(h.rooms, oldest)
+	return true
 }
 
 func (h *Hub) find(code string) *Room {
@@ -110,7 +127,7 @@ func (h *Hub) Handler() http.Handler {
 		h.sweep()
 		h.mu.Lock()
 		defer h.mu.Unlock()
-		if len(h.rooms) >= maxRooms {
+		if len(h.rooms) >= maxRooms && !h.makeWay() {
 			answer(w, 503, map[string]string{"error": "Every room is in use. Try again in a few minutes."})
 			return
 		}

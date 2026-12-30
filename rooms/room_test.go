@@ -319,6 +319,37 @@ func TestTheListOfWebsitesForgivesSpacesAndSlashes(t *testing.T) {
 	}
 }
 
+func TestAnEmptyRoomMakesWayWhenEveryRoomIsInUse(t *testing.T) {
+	c := &clock{time.UnixMilli(1_000_000)}
+	hub := NewHub(nil)
+	hub.now = c.now
+	ask := func() (int, string) {
+		w := httptest.NewRecorder()
+		hub.Handler().ServeHTTP(w, httptest.NewRequest("POST", "/rooms", strings.NewReader(`{"film":"Q1"}`)))
+		var v map[string]string
+		json.Unmarshal(w.Body.Bytes(), &v)
+		return w.Code, v["code"]
+	}
+	_, first := ask()
+	hub.find(first).Join("Ann")
+	c.add(time.Second)
+	_, second := ask()
+	c.add(time.Second)
+	for i := 2; i < maxRooms; i++ {
+		ask()
+	}
+	if status, _ := ask(); status != 503 {
+		t.Fatalf("a room opened a moment ago was taken from the people about to join it (status %d)", status)
+	}
+	c.add(spareFor)
+	if status, _ := ask(); status != 201 {
+		t.Fatalf("rooms nobody ever joined kept a new audience out (status %d)", status)
+	}
+	if hub.find(first) == nil || hub.find(second) != nil || len(hub.rooms) != maxRooms {
+		t.Fatal("the room that made way has to be the one that stood empty the longest, never one with people in it")
+	}
+}
+
 func TestARoomClosesHalfAnHourAfterTheLastPersonLeaves(t *testing.T) {
 	c := &clock{time.UnixMilli(1_000_000)}
 	hub := NewHub(nil)
