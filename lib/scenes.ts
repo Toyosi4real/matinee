@@ -5,6 +5,14 @@ export interface Scene { film: string; seconds: number; text: string; before: st
 
 export const plain = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
+/** A script's lines made plain, with a space at each end so that whole words can be looked for. Worked out once per script: doing it for all 116,000 lines was most of the time every search took. */
+const flats = new WeakMap<Script, string[]>()
+function flatOf(script: Script): string[] {
+  let flat = flats.get(script)
+  if (!flat) { flat = script.lines.map(([, text]) => ` ${plain(text)} `); flats.set(script, flat) }
+  return flat
+}
+
 /**
  * Lines that contain every word asked for. A sentence is often split over two subtitles, so each line is also read together
  * with the one after it. The words in the same order score highest. At most `each` moments per film, so one film cannot fill the page.
@@ -15,13 +23,15 @@ export function findScenes(scripts: Iterable<[string, Script]>, query: string, {
   if (words.length === 0 || phrase.length < 3) return []
   const found: (Scene & { score: number })[] = []
   for (const [film, script] of scripts) {
-    const flat = script.lines.map(([, text]) => ` ${plain(text)} `)
+    const flat = flatOf(script)
     const mine: (Scene & { score: number })[] = []
     for (let i = 0; i < flat.length; i++) {
       const one = flat[i]!
-      const two = one + (flat[i + 1] ?? '').slice(1)
       const inOne = words.every((w) => one.includes(` ${w}`))
-      if (!inOne && !(words.every((w) => two.includes(` ${w}`)) && words.some((w) => one.includes(` ${w}`)))) continue
+      // The line and the next are only joined when this one has some of the words but not all of them.
+      if (!inOne && !words.some((w) => one.includes(` ${w}`))) continue
+      const two = inOne ? one : one + (flat[i + 1] ?? '').slice(1)
+      if (!inOne && !words.every((w) => two.includes(` ${w}`))) continue
       const exact = (inOne ? one : two).includes(` ${phrase}`)
       const joined = !inOne
       const last = mine.at(-1)
