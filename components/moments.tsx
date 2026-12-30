@@ -11,7 +11,7 @@ import { Still } from './still'
 
 const noise = (id: string, seed: number): number => { let h = seed; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619); return (h ^ (h >>> 13)) >>> 0 }
 
-function Slide({ film, on, near, sound, genre, part, paused, onPause }: { film: Card; on: boolean; near: boolean; sound: boolean; genre?: string; part: number; paused: boolean; onPause: () => void }) {
+function Slide({ film, on, near, sound, genre, part, paused, onPause, onSound }: { film: Card; on: boolean; near: boolean; sound: boolean; genre?: string; part: number; paused: boolean; onPause: () => void; onSound: () => void }) {
   const video = useRef<HTMLVideoElement>(null)
   const [ready, setReady] = useState(false)
   const saved = useSaved()
@@ -38,6 +38,8 @@ function Slide({ film, on, near, sound, genre, part, paused, onPause }: { film: 
       <div className="slide-side">
         <button type="button" aria-pressed={liked} onClick={() => act.like(film.id)} aria-label={liked ? 'Liked' : 'Like'}><Up /><span>Like</span></button>
         <button type="button" aria-pressed={later} onClick={() => act.later(film.id)} aria-label="Watch later">{later ? <Check /> : <Clock />}<span>Later</span></button>
+        {/* The buttons beside the feed need a wide screen. On a phone this is the only way to hear a moment. */}
+        {!film.silent && <button type="button" className="slide-sound" aria-pressed={sound} onClick={onSound} aria-label={sound ? 'Mute' : 'Turn sound on'}>{sound ? <Sound /> : <Mute />}<span>Sound</span></button>}
       </div>
     </article>
   )
@@ -98,7 +100,7 @@ export function Moments({ trailers }: { trailers: boolean }) {
       <div className="moments-feed" ref={feed}>
         {failed && <div className="slide msg"><p>The films could not be loaded.</p><button type="button" className="btn main" onClick={retry}>Try again</button></div>}
         {tab === 'films' && !failed && films.length === 0 && <div className="slide msg" role="status"><p>Finding moments…</p></div>}
-        {tab === 'films' && films.map((f, i) => <div key={f.id} data-n={i} className="slide-wrap"><Slide film={f} on={i === at} near={Math.abs(i - at) <= 1} sound={sound} paused={i === at && paused} onPause={() => setPaused((p) => !p)} genre={f.genres[0] && name ? name('genre', f.genres[0]) : undefined} part={0.25 + (noise(f.id, 7) % 40) / 100} /></div>)}
+        {tab === 'films' && films.map((f, i) => <div key={f.id} data-n={i} className="slide-wrap"><Slide film={f} on={i === at} near={Math.abs(i - at) <= 1} sound={sound} paused={i === at && paused} onPause={() => setPaused((p) => !p)} onSound={() => setSound((x) => !x)} genre={f.genres[0] && name ? name('genre', f.genres[0]) : undefined} part={0.25 + (noise(f.id, 7) % 40) / 100} /></div>)}
         {tab === 'trailers' && lost && <div className="slide msg"><p>This week’s trailers could not be loaded.</p><button type="button" className="btn main" onClick={() => setLost(false)}>Try again</button></div>}
         {tab === 'trailers' && clips === null && !lost && <div className="slide msg" role="status"><p>Finding this week’s trailers…</p></div>}
         {tab === 'trailers' && clips?.length === 0 && <div className="slide msg"><p>There are no new trailers this week.</p></div>}
