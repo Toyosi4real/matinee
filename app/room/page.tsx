@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { JoinRoom } from '@/components/join-room'
-import { ROOMS } from '@/lib/room'
 
 export const metadata: Metadata = { title: 'Join a room', description: 'Type the code somebody gave you and watch the film together, at the same moment.' }
+
+/** Read here and not from lib/room, which is part of the browser's code: on the server its values cannot be looked at. */
+const ROOMS = process.env.NEXT_PUBLIC_ROOMS
 
 export default function Page() {
   return (
