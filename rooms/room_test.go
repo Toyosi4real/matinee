@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -277,6 +278,21 @@ func TestReactionsReachTheRoomAndAreRemembered(t *testing.T) {
 	again := NewEchoes(echoes.file).For("Q1")
 	if len(again) != 1 || again[0].T != 42 || again[0].Kind != "laugh" {
 		t.Fatalf("the reaction should survive a restart, got %+v", again)
+	}
+}
+
+func TestADamagedFileOfReactionsIsReadWithCare(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "echoes.json")
+	for _, text := range []string{"null", "", "[]", `{"Q1":null}`, `{"Q1":[{"t":5,"k":"<b>"},{"t":-4,"k":"wow"}],"x":[{"t":1,"k":"wow"}]}`} {
+		os.WriteFile(file, []byte(text), 0o600)
+		e := NewEchoes(file)
+		if n := len(e.For("Q1")) + len(e.For("x")); n != 0 {
+			t.Fatalf("%q: kept %d reactions nobody could have sent", text, n)
+		}
+		e.Add("Q1", 3, "wow") // writing to what "null" left behind used to stop the whole server
+		if len(e.For("Q1")) != 1 {
+			t.Fatalf("%q: a new reaction was not kept", text)
+		}
 	}
 }
 

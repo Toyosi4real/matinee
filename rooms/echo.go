@@ -34,10 +34,36 @@ func NewEchoes(file string) *Echoes {
 	e := &Echoes{films: map[string][]Echo{}, file: file}
 	if file != "" {
 		if data, err := os.ReadFile(file); err == nil {
-			_ = json.Unmarshal(data, &e.films)
+			e.load(data)
 		}
 	}
 	return e
+}
+
+// load takes what is usable from a saved file. The file may have been damaged or edited, and it is shown to every later audience,
+// so it has to pass the same rules as a reaction that arrives over the network.
+func (e *Echoes) load(data []byte) {
+	var kept map[string][]Echo
+	if json.Unmarshal(data, &kept) != nil {
+		return
+	}
+	for film, list := range kept {
+		if !filmID.MatchString(film) || len(e.films) >= maxEchoFilms {
+			continue
+		}
+		good := make([]Echo, 0, len(list))
+		for _, echo := range list {
+			if reactions[echo.Kind] && echo.T >= 0 {
+				good = append(good, echo)
+			}
+		}
+		if len(good) > maxEchoes {
+			good = good[len(good)-maxEchoes:]
+		}
+		if len(good) > 0 {
+			e.films[film] = good
+		}
+	}
 }
 
 func (e *Echoes) Add(film string, t float64, kind string) {
