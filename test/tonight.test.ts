@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import { test } from 'node:test'
 import { decade, toCard, type Card, type Film, type Tree } from '../lib/film.ts'
 import { namer } from '../lib/names.ts'
-import { allowed, chance, emptyBrief, FEATURE, fit, fromParams, parseTime, plan, programme, speaks, swap, toParams, type Brief, type Piece, type Programme } from '../lib/tonight.ts'
+import { allowed, chance, emptyBrief, FEATURE, fit, fromParams, leftOut, parseTime, plan, programme, speaks, swap, toParams, type Brief, type Piece, type Programme } from '../lib/tonight.ts'
 
 const films = JSON.parse(fs.readFileSync(new URL('../data/films.json', import.meta.url), 'utf8')) as Film[]
 const tree = JSON.parse(fs.readFileSync(new URL('../data/tree.json', import.meta.url), 'utf8')) as Tree
@@ -188,4 +188,9 @@ test('tonight: a link carries the whole night and survives being tampered with',
   const made = plan(cards, night.brief, { name })
   const opened = fromParams(new URLSearchParams(toParams({ ...night, films: ids(made) })))
   assert.deepEqual(ids(programme(cards, opened.films.map((id) => cards.find((f) => f.id === id)!), opened.brief, name)), ids(made))
+})
+
+test('tonight: asking for watched films does not bring back the ones marked "not for me"', () => {
+  assert.deepEqual(leftOut(['Q1', 'Q2'], ['Q2', 'Q3'], false), ['Q1', 'Q2', 'Q3'])
+  assert.deepEqual(leftOut(['Q1', 'Q2'], ['Q2', 'Q3'], true), ['Q2', 'Q3'])
 })

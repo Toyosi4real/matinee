@@ -7,7 +7,7 @@ import { clock, decade, runtime, type Film } from '@/lib/film'
 import { namer } from '@/lib/names'
 import { ROOMS } from '@/lib/room'
 import { useSaved } from '@/lib/store'
-import { FEATURE, GAPS, LONGEST_NIGHT, SHORTEST_NIGHT, SILENT, emptyBrief, fromParams, minutesTo, parseTime, plan, programme, swap, toParams, type Brief, type Choice, type Night, type Programme, type Slot } from '@/lib/tonight'
+import { FEATURE, GAPS, LONGEST_NIGHT, SHORTEST_NIGHT, SILENT, emptyBrief, fromParams, leftOut, minutesTo, parseTime, plan, programme, swap, toParams, type Brief, type Choice, type Night, type Programme, type Slot } from '@/lib/tonight'
 import { Check, Close, Dice, Lock, People, Play, Right, Send, Swap } from './icons'
 import { Player } from './player'
 import { Still } from './still'
@@ -169,12 +169,12 @@ export function Tonight() {
   useEffect(() => { setFine(matchMedia('(min-width: 1181px)').matches) }, [])
 
   const name = useMemo(() => (data ? namer(data.tree) : (_: string, v: string): string => v), [data])
-  // Watched films, and films marked "not for me", are left out unless the viewer asks for them.
-  const known = useMemo(() => [...new Set([...saved.history.map((h) => h.id), ...saved.disliked])], [saved.history, saved.disliked])
+  const watched = useMemo(() => saved.history.map((h) => h.id), [saved.history])
+  const out = (seen: boolean): string[] => leftOut(watched, saved.disliked, seen)
   const write = (n: Night): void => history.replaceState(null, '', `/tonight?${toParams(n)}`)
   const made = (n: Night): Night => {
     if (!data) return n
-    const films = plan(data.films, n.brief, { name, seen: n.seen ? [] : known, keep: n.kept }).slots.map((s) => s.film.id)
+    const films = plan(data.films, n.brief, { name, seen: out(n.seen), keep: n.kept }).slots.map((s) => s.film.id)
     return { ...n, films, kept: n.kept.filter((id) => films.includes(id)), showing: null }
   }
   // A first visit, or a link that carries wishes but no films: plan it, and put the result in the address so it can be shared.
@@ -188,8 +188,8 @@ export function Tonight() {
     if (!data) return null
     const films = night.films.map((id) => data.byId.get(id)).filter((f) => f !== undefined)
     if (films.length) return programme(data.films, films, night.brief, name)
-    return seeded ? plan(data.films, night.brief, { name, seen: night.seen ? [] : known }) : null
-  }, [data, night, name, seeded, known])
+    return seeded ? plan(data.films, night.brief, { name, seen: leftOut(watched, saved.disliked, night.seen) }) : null
+  }, [data, night, name, seeded, watched, saved.disliked])
   const order = useMemo(() => shown?.slots.map((s) => s.film.id) ?? [], [shown])
   const options = useMemo(() => {
     if (!data) return null
@@ -208,7 +208,7 @@ export function Tonight() {
 
   const say = (text: string): void => { setNote(text); clearTimeout(said.current); said.current = setTimeout(() => setNote(''), 4000) }
   const change = (patch: Partial<Brief>, more: Partial<Night> = {}): void => { setSkip([]); setNote(''); write(made({ ...night, ...more, brief: { ...night.brief, ...patch } })) }
-  const live = { name, seen: night.seen ? [] : known }
+  const live = { name, seen: out(night.seen) }
   const trade = (slot: Slot): void => {
     const next = swap(data.films, night.brief, order, slot.film.id, { ...live, skip })
     if (!next) { say(`Nothing else fits in place of ${slot.film.title}.`); return }
@@ -258,7 +258,7 @@ export function Tonight() {
   const left = night.until !== null && night.at === null && now ? minutesTo(night.until, minuteOf(now)) : null
   const behind = left !== null && left < brief.minutes && left * 60 < shown.total
   const suits = brief.mood ? shown.slots.filter((s) => s.film.moods.includes(brief.mood)).length : 0
-  const mine = shown.slots.filter((s) => known.includes(s.film.id)).length
+  const mine = shown.slots.filter((s) => watched.includes(s.film.id)).length
   const pick = (choice: Choice, want: string[], avoid: string[]): void => change({ want: { ...brief.want, [choice]: want }, avoid: { ...brief.avoid, [choice]: avoid } })
 
   return (
@@ -304,7 +304,7 @@ export function Tonight() {
               <p className="tn-label">Intermission after each feature</p>
               <div className="chips">{GAPS.map((g) => <button type="button" key={g} className={`chip${brief.gap === g ? ' on' : ''}`} aria-pressed={brief.gap === g} onClick={() => change({ gap: g })}>{g ? `${g} min` : 'None'}</button>)}</div>
             </div>
-            <label className="tn-check"><input type="checkbox" checked={night.seen} onChange={() => change({}, { seen: !night.seen })} /><span>Include films I have already watched<small>{known.length === 0 ? 'Nothing in your history yet.' : night.seen ? `${known.length} from your history may come back.` : `${known.length} from your history ${known.length === 1 ? 'is' : 'are'} left out.`}</small></span></label>
+            <label className="tn-check"><input type="checkbox" checked={night.seen} onChange={() => change({}, { seen: !night.seen })} /><span>Include films I have already watched<small>{watched.length === 0 ? 'Nothing in your history yet.' : night.seen ? `${watched.length} from your history may come back.` : `${watched.length} from your history ${watched.length === 1 ? 'is' : 'are'} left out.`}</small></span></label>
             {(wishes > 0 || brief.mood || brief.gap !== 10) && <button type="button" className="tn-clear" onClick={() => change({ ...emptyBrief(), minutes: brief.minutes, seed: brief.seed })}>Clear every wish</button>}
             </div>
           </details>

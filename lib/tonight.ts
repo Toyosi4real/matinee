@@ -58,6 +58,9 @@ export interface Options {
   slot?: 'feature' | 'short'
 }
 
+/** The films a plan leaves out: the ones already watched, unless the viewer asks for them, and always the ones marked "not for me". */
+export const leftOut = (watched: string[], disliked: string[], seen: boolean): string[] => (seen ? disliked : [...new Set([...watched, ...disliked])])
+
 /** A silent film speaks no language, so "silent" stands in the place of one. */
 export const speaks = (f: Pick<Card, 'silent' | 'languages'>): string[] => (f.silent ? [SILENT] : f.languages)
 export const has = (f: Card, c: Choice): string[] => (c === 'genre' ? f.genres : c === 'decade' ? [String(decade(f.year))] : speaks(f))
