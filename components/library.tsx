@@ -16,12 +16,13 @@ type Tab = (typeof TABS)[number][0]
 export function Library() {
   const params = useSearchParams()
   const saved = useSaved()
-  const { data } = useCatalogue()
+  const { data, failed, retry } = useCatalogue()
   const wanted = params.get('tab') as Tab | null
   const [tab, setTab] = useState<Tab>(TABS.some(([t]) => t === wanted) ? wanted! : 'for-you')
   const [fresh, setFresh] = useState('')
   const [sure, setSure] = useState('')
   const picks = useMemo(() => (data ? recommend(data.films, { liked: saved.liked, disliked: saved.disliked, watched: saved.history.map((h) => h.id) }, reason(data.tree), 24) : []), [data, saved.liked, saved.disliked, saved.history])
+  if (failed) return <div className="empty wrap"><h2>Your library could not be opened</h2><p>What you saved is safe in this browser, but the films themselves could not be loaded. Check your connection and try again.</p><button type="button" className="btn main" onClick={retry}>Try again</button></div>
   if (!data) return <div className="wrap page-head" role="status"><h1 className="display">My library</h1><p className="muted">Loading…</p></div>
   const name = namer(data.tree)
   const find = (ids: string[]): Card[] => ids.map((id) => data.byId.get(id)).filter((f) => f !== undefined)
