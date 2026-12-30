@@ -29,6 +29,9 @@ interface Detail {
 }
 interface Season { episodes: { id: number; episode_number: number; name: string; overview: string; air_date?: string | null; runtime?: number | null; still_path?: string | null }[] }
 
+/** "March 12, 2024", and for an episode that has not been shown yet, that it is still to come. */
+const aired = (date: string): string => `${date > new Date().toISOString().slice(0, 10) ? 'Coming ' : ''}${new Date(`${date}T12:00:00Z`).toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })}`
+
 const load = (type: string, id: string): Promise<Detail> => api.fetcher<Detail>({ endpoint: `${type}/${id}`, params: { append_to_response: 'videos,credits,recommendations,watch/providers' } })
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -98,9 +101,9 @@ export default async function TitlePage({ params, searchParams }: Props) {
         {season && (
           <section id="episodes">
             <h2 className="sub">Episodes</h2>
-            <div className="chips">{seasons.map((s) => <Link key={s.season_number} href={`?season=${s.season_number}${region ? `&region=${region}` : ''}#episodes`} className={`chip${s.season_number === seasonNo ? ' on' : ''}`} scroll={false}>{s.name}<small>{s.episode_count}</small></Link>)}</div>
+            <div className="chips">{seasons.map((s) => <Link key={s.season_number} href={`?season=${s.season_number}${region ? `&region=${region}` : ''}#episodes`} className={`chip${s.season_number === seasonNo ? ' on' : ''}`} aria-current={s.season_number === seasonNo ? 'page' : undefined} scroll={false}>{s.name}<small>{s.episode_count}</small></Link>)}</div>
             <ol className="episodes">{season.episodes.map((e) => (
-              <li key={e.id}><span className="ep-pic">{e.still_path && <img src={image(e.still_path, 'w342')} alt="" loading="lazy" />}<i>{e.episode_number}</i></span><div><b>{e.name}</b><small>{[e.air_date, e.runtime ? `${e.runtime} min` : ''].filter(Boolean).join(' · ')}</small><p>{e.overview}</p></div></li>
+              <li key={e.id}><span className="ep-pic">{e.still_path && <img src={image(e.still_path, 'w342')} alt="" loading="lazy" />}<i>{e.episode_number}</i></span><div><b>{e.name}</b><small>{[e.air_date && aired(e.air_date), e.runtime ? `${e.runtime} min` : ''].filter(Boolean).join(' · ')}</small><p>{e.overview}</p></div></li>
             ))}</ol>
           </section>
         )}
