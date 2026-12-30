@@ -10,10 +10,11 @@ export async function GET(): Promise<Response> {
   try {
     const list = titles((await tmdb.trending.movie({ time: 'week' })).results, 'movie').slice(0, 14)
     const found = await Promise.all(list.map(async (t): Promise<TrailerItem | null> => {
-      const clips = (await tmdb.movie.videos({ id: String(t.id) })).results.filter((v) => v.site === 'YouTube' && v.type === 'Trailer' && /^[\w-]{6,20}$/.test(v.key))
+      // One film whose trailer cannot be looked up is left out. It must not empty the whole feed.
+      const clips = (await tmdb.movie.videos({ id: String(t.id) }).then((r) => r.results, () => [])).filter((v) => v.site === 'YouTube' && v.type === 'Trailer' && /^[\w-]{6,20}$/.test(v.key))
       const best = clips.find((v) => (v as { official?: boolean }).official) ?? clips[0]
       return best ? { id: t.id, type: 'movie', name: t.name, year: t.year, overview: t.overview, key: best.key } : null
     }))
     return Response.json(found.filter(Boolean), { headers: { 'Cache-Control': 'public, max-age=1800' } })
-  } catch { return Response.json([]) }
+  } catch { return Response.json({ error: 'TMDB did not answer' }, { status: 502 }) }
 }

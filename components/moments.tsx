@@ -52,9 +52,15 @@ export function Moments({ trailers }: { trailers: boolean }) {
   const [at, setAt] = useState(0)
   const [sound, setSound] = useState(false)
   const [clips, setClips] = useState<TrailerItem[] | null>(null)
+  const [lost, setLost] = useState(false)
   const feed = useRef<HTMLDivElement>(null)
   useEffect(() => { setSeed(Math.floor(Math.random() * 1e9) + 1) }, [])
-  useEffect(() => { if (tab === 'trailers' && !clips) fetch('/api/trailers').then((r) => r.json()).then((d: TrailerItem[]) => setClips(d), () => setClips([])) }, [tab, clips])
+  useEffect(() => {
+    if (tab !== 'trailers' || clips || lost) return
+    let live = true
+    fetch('/api/trailers').then((r) => { if (!r.ok) throw new Error('No trailers'); return r.json() }).then((d: TrailerItem[]) => live && setClips(d), () => live && setLost(true))
+    return () => { live = false }
+  }, [tab, clips, lost])
   // Well-known films with a good picture, in a different order every visit.
   const films = useMemo(() => (data && seed ? data.films.filter((f) => f.clip && f.minutes >= 8 && f.fame >= 4).slice(0, 700).sort((a, b) => noise(a.id, seed) - noise(b.id, seed)).slice(0, 60) : []), [data, seed])
   const count = tab === 'films' ? films.length : clips?.length ?? 0
@@ -89,8 +95,9 @@ export function Moments({ trailers }: { trailers: boolean }) {
         {failed && <div className="slide msg"><p>The films could not be loaded.</p><button type="button" className="btn main" onClick={retry}>Try again</button></div>}
         {tab === 'films' && !failed && films.length === 0 && <div className="slide msg" role="status"><p>Finding moments…</p></div>}
         {tab === 'films' && films.map((f, i) => <div key={f.id} data-n={i} className="slide-wrap"><Slide film={f} on={i === at} near={Math.abs(i - at) <= 1} sound={sound} genre={f.genres[0] && name ? name('genre', f.genres[0]) : undefined} part={0.25 + (noise(f.id, 7) % 40) / 100} /></div>)}
-        {tab === 'trailers' && clips === null && <div className="slide msg" role="status"><p>Finding this week’s trailers…</p></div>}
-        {tab === 'trailers' && clips?.length === 0 && <div className="slide msg"><p>No trailers could be loaded just now.</p></div>}
+        {tab === 'trailers' && lost && <div className="slide msg"><p>This week’s trailers could not be loaded.</p><button type="button" className="btn main" onClick={() => setLost(false)}>Try again</button></div>}
+        {tab === 'trailers' && clips === null && !lost && <div className="slide msg" role="status"><p>Finding this week’s trailers…</p></div>}
+        {tab === 'trailers' && clips?.length === 0 && <div className="slide msg"><p>There are no new trailers this week.</p></div>}
         {tab === 'trailers' && clips?.map((c, i) => (
           <div key={c.id} data-n={i} className="slide-wrap">
             <article className="slide trailer-slide" aria-label={c.name}>
