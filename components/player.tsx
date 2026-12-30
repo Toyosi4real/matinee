@@ -143,8 +143,12 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
   // The place is saved as the film plays, so it can be picked up later, here or on the home page.
   useEffect(() => {
     if (room) return
-    const save = (): void => { const v = video.current; if (v && v.currentTime > 5 && v.duration) act.progress(film.id, Math.floor(v.currentTime), Math.floor(v.duration)) }
-    const timer = setInterval(() => { if (video.current && !video.current.paused) save() }, 5000)
+    // Kept here because the element is gone from the ref by the time the page is left, and that is when the last save is made.
+    const v = video.current
+    // Opening a film and leaving again is not watching it, so a place that has not moved is not saved again.
+    let last = load().history.find((h) => h.id === film.id)?.seconds ?? 0
+    const save = (): void => { if (v && v.currentTime > 5 && v.duration && Math.abs(v.currentTime - last) >= 1) { last = v.currentTime; act.progress(film.id, Math.floor(v.currentTime), Math.floor(v.duration)) } }
+    const timer = setInterval(() => { if (v && !v.paused) save() }, 5000)
     addEventListener('pagehide', save)
     return () => { clearInterval(timer); removeEventListener('pagehide', save); save() }
   }, [film.id, room])
