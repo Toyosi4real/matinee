@@ -90,7 +90,8 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
   }, [src, autoPlay])
 
   useEffect(() => { const v = video.current; if (v) { v.volume = volume; v.muted = muted } }, [volume, muted])
-  useEffect(() => { if (video.current) video.current.playbackRate = room ? 1 : speed }, [speed, room, src])
+  // The default is set as well: a video that is loaded again goes back to that, not to the speed that was chosen.
+  useEffect(() => { const v = video.current; if (v) v.defaultPlaybackRate = v.playbackRate = room ? 1 : speed }, [speed, room, src])
   useEffect(() => {
     const v = video.current
     if (!v) return
@@ -109,6 +110,17 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
     if (r) { if (r.state?.playing || r.state?.holding) r.pause(v.currentTime); else r.play(v.currentTime); return }
     if (v.paused) v.play().catch(() => undefined); else v.pause()
   }, [])
+  // Loading again starts a video from nothing, so the place is put back. In a room the room says where the film is.
+  const again = (): void => {
+    const v = video.current
+    if (!v) return
+    const place = v.currentTime || time
+    setFailed(false)
+    v.load()
+    if (roomRef.current) return
+    v.currentTime = place
+    if (started) v.play().catch(() => undefined)
+  }
   const seek = useCallback((to: number): void => {
     const v = video.current
     if (!v) return
@@ -210,7 +222,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
       {!started && !room && <button type="button" className="p-big" onClick={toggle} aria-label={`Play ${film.title}`}><Play width={38} height={38} /></button>}
       {waiting && started && !failed && <div className="p-spin" role="status" aria-label="Loading" />}
       {note && <div className="p-note" aria-live="polite">{note}</div>}
-      {failed && <div className="p-msg"><b>This film could not be loaded.</b><span>Wikimedia may be busy. </span><button type="button" className="btn small" onClick={() => { setFailed(false); video.current?.load() }}>Try again</button></div>}
+      {failed && <div className="p-msg"><b>This film could not be loaded.</b><span>Wikimedia may be busy. </span><button type="button" className="btn small" onClick={again}>Try again</button></div>}
       {held && <div className="p-hold" role="status">Waiting for {names.length ? names.join(' and ') : 'everyone'} to load…</div>}
       {blocked && <button type="button" className="p-msg p-join" onClick={() => video.current?.play().then(() => setBlocked(false), () => undefined)}><b>Click to join the film</b><span>Your browser needs one click before it plays sound.</span></button>}
       {resumed > 0 && !started && <div className="p-resume">Picks up at {clock(resumed)} <button type="button" onClick={() => { setResumed(0); setTime(0); if (video.current) video.current.currentTime = 0 }}>Start from the beginning</button></div>}
