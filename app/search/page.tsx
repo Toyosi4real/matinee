@@ -46,6 +46,7 @@ export default async function SearchPage({ searchParams }: Props) {
       {said.length > 0 && <section><header className="row-head flat"><div><h2>Said on screen</h2><p>Moments where these words are spoken. Each one opens the film at that second.</p></div></header><div className="scenes">{said.map((s) => <SceneLine key={s.film + s.seconds} scene={s} q={q} title={`${cardById.get(s.film)?.title} (${cardById.get(s.film)?.year})`} />)}</div></section>}
       {fresh.length > 0 && <section><header className="row-head flat"><div><h2>New films and series</h2><p>Trailers and where to watch</p></div></header><div className="grid posters">{fresh.slice(0, 18).map((t) => <TitleCard key={t.type + t.id} title={t} />)}</div></section>}
       {people.length > 0 && <section><header className="row-head flat"><div><h2>People</h2></div></header><div className="cast">{people.map((p) => <Link key={p.id} href={`/person/${p.id}`}><span className="face">{p.profile_path && <img src={image(p.profile_path, 'w185')} alt="" loading="lazy" />}</span><b>{p.name}</b><small>{p.known_for_department}</small></Link>)}</div></section>}
+      {hasKey && !found && <p className="source" role="status">New films, series and people could not be searched just now: TMDB did not answer. Load the page again in a minute.</p>}
       {!hasKey && <p className="source">Add a free TMDB key to search new films, series and people as well.</p>}
     </div>
   )
