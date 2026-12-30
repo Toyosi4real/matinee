@@ -1,6 +1,7 @@
 import { tmdb } from '@/tmdb/api'
 import { api } from '@/tmdb/api/api'
 import { tree } from './catalogue.ts'
+import { latest } from './new-query.ts'
 
 /** Our category tree speaks TMDB: genres by number, branches by keyword. */
 export async function keywordIds(branches: string[]): Promise<string[]> {
@@ -17,7 +18,7 @@ const TV: Record<number, number> = { 28: 10759, 12: 10759, 878: 10765, 14: 10765
 const NONE_ON_TV = new Set([10749, 10402])
 
 export interface NewQuery { type: 'movie' | 'tv'; genre?: string; branch?: string[]; from?: string; to?: string; language?: string; rating?: string; length?: string; sort?: string; page?: string }
-export const NEW_SORTS = { popular: 'Most popular', rated: 'Highest rated', newest: 'Newest first', oldest: 'Oldest first', votes: 'Most reviewed', az: 'Title A to Z' } as const
+
 
 export async function discover(q: NewQuery) {
   const tv = q.type === 'tv'
@@ -36,7 +37,7 @@ export async function discover(q: NewQuery) {
     with_original_language: q.language, 'vote_average.gte': q.rating, 'with_runtime.gte': min, 'with_runtime.lte': max,
     // Without a minimum, "highest rated" is a list of films that one person has seen.
     'vote_count.gte': q.sort === 'rated' || q.rating ? '200' : q.sort === 'newest' || q.sort === 'oldest' ? '10' : undefined,
-    [`${date}.gte`]: q.from ? `${q.from}-01-01` : undefined, [`${date}.lte`]: q.to ? `${q.to}-12-31` : q.sort === 'newest' ? today : undefined,
+    [`${date}.gte`]: q.from ? `${q.from}-01-01` : undefined, [`${date}.lte`]: latest(q.to, q.sort, today),
   }
   return tv ? tmdb.discover.tv(params as never) : tmdb.discover.movie(params as never)
 }

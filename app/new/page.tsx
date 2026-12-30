@@ -4,8 +4,8 @@ import { redirect } from 'next/navigation'
 import { Setup } from '@/components/setup'
 import { TitleCard } from '@/components/title-card'
 import { tree } from '@/lib/catalogue'
-import { discover, NEW_SORTS } from '@/lib/new-films'
-import { eras } from '@/lib/new-query'
+import { discover } from '@/lib/new-films'
+import { eras, NEW_SORTS, sortOf } from '@/lib/new-query'
 import { titles } from '@/lib/titles'
 import { TmdbError } from '@/tmdb/api/api'
 import { hasKey } from '@/tmdb/api/config'
@@ -23,7 +23,7 @@ export default async function NewPage({ searchParams }: { searchParams: Promise<
   const genre = tree.genres.find((g) => g.id === p.genre)
   const branch = [p.branch ?? []].flat().filter((b) => genre?.branches.some((x) => x.id === b))
   const ok = (v: string | undefined, re: RegExp): string | undefined => (v && re.test(v) ? v : undefined)
-  const q = { type, genre: genre?.id, branch, from: ok(p.from, /^\d{4}$/), to: ok(p.to, /^\d{4}$/), language: ok(p.language, /^[a-z]{2}$/), rating: ok(p.rating, /^[5-9]$/), length: ok(p.length, /^(short|feature|long)$/), sort: p.sort && p.sort in NEW_SORTS ? p.sort : 'popular', page: p.page } as const
+  const q = { type, genre: genre?.id, branch, from: ok(p.from, /^\d{4}$/), to: ok(p.to, /^\d{4}$/), language: ok(p.language, /^[a-z]{2}$/), rating: ok(p.rating, /^[5-9]$/), length: ok(p.length, /^(short|feature|long)$/), sort: sortOf(p.sort), page: p.page } as const
   let data
   try { data = await discover(q) } catch (e) { return <Setup problem={e instanceof TmdbError ? e.status : 503} /> }
   const list = titles(data.results, type)
