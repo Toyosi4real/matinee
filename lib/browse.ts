@@ -54,20 +54,33 @@ export const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu,
 /** The same with apostrophes closed up, for people who type "devils needle" or "obrien". */
 const closed = (s: string): string => fold(s.replace(/['’ʼ`]/g, ''))
 
+/** The words of a film, made plain. Worked out once per film: doing it again for 3,000 films at every letter typed was nearly all the time a search took. */
+interface Words { names: string[]; title: string; people: string; rest: string }
+const known = new WeakMap<Card, Words>()
+function wordsOf(film: Card): Words {
+  let w = known.get(film)
+  if (!w) {
+    const names = [fold(film.title), closed(film.title)]
+    const credits = [...film.directors, ...film.cast].join(' ')
+    w = {
+      names, title: names.join(' '), people: `${fold(credits)} ${closed(credits)}`,
+      rest: fold([...film.genres, ...film.branches, ...film.countries, ...film.studios, String(film.year), film.silent ? 'silent' : '', `${decade(film.year)}s`].join(' ')),
+    }
+    known.set(film, w)
+  }
+  return w
+}
+
 /** How well a film answers a search. 0 means not at all. Every word has to be found somewhere. No search at all suits every film; one of punctuation only suits none. */
 export function score(film: Card, text: string): number {
   const wanted = fold(text)
   if (!wanted) return text.trim() ? 0 : 1
-  const names = [fold(film.title), closed(film.title)]
+  const { names, title, people, rest } = wordsOf(film)
   if (names.includes(wanted)) return 1000 + film.fame
-  const title = names.join(' ')
-  const credits = [...film.directors, ...film.cast].join(' ')
-  const people = `${fold(credits)} ${closed(credits)}`
-  const rest = fold([...film.genres, ...film.branches, ...film.countries, ...film.studios, String(film.year), film.silent ? 'silent' : '', `${decade(film.year)}s`].join(' '))
   let total = names.some((n) => n.startsWith(wanted)) ? 300 : title.includes(wanted) ? 150 : people.includes(wanted) ? 120 : 0
   for (const word of wanted.split(' ')) {
-    const at = (where: string): number => (where.startsWith(word) || where.includes(` ${word}`) ? 1 : 0)
-    const best = Math.max(at(title) * 40, at(people) * 25, at(rest) * 10)
+    const at = (where: string): boolean => where.startsWith(word) || where.includes(` ${word}`)
+    const best = at(title) ? 40 : at(people) ? 25 : at(rest) ? 10 : 0
     if (best === 0) return 0
     total += best
   }
