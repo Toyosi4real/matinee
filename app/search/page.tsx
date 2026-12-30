@@ -8,6 +8,7 @@ import { SceneLine } from '@/components/scenes'
 import { catalogue, tree } from '@/lib/catalogue'
 import { findScenes } from '@/lib/scenes'
 import { scripts } from '@/lib/scripts'
+import { didYouMean } from '@/lib/spelling'
 import { namer } from '@/lib/names'
 import { image, titles } from '@/lib/titles'
 import { tmdb } from '@/tmdb/api'
@@ -28,12 +29,14 @@ export default async function SearchPage({ searchParams }: Props) {
   const fresh = found ? titles(found as never) : []
   const people = (found ?? []).filter((r) => r.media_type === 'person' && !r.adult).slice(0, 8) as unknown as { id: number; name: string; profile_path?: string | null; known_for_department?: string }[]
   const said = findScenes(scripts(), q, { most: 12, each: 2 })
+  const meant = free.length === 0 ? didYouMean(cards, q) : null
   const wanted = q.toLowerCase()
   // A search for "noir" or "1920s" is often really a search for a category.
   const shelves = [...tree.genres.map((g) => ({ label: g.name, href: `/browse?genre=${g.id}` })), ...tree.genres.flatMap((g) => g.branches.map((b) => ({ label: b.name, href: `/browse?branch=${b.id}` }))), ...tree.moods.map((m) => ({ label: m.name, href: `/browse?mood=${m.id}` }))].filter((s) => s.label.toLowerCase().includes(wanted)).slice(0, 8)
   return (
     <div className="wrap search-page">
       <header className="page-head"><p className="eyebrow">Search</p><h1 className="display">“{q}”</h1>
+        {meant && <p>Did you mean <Link href={`/search?q=${encodeURIComponent(meant)}`} className="meant">{meant}</Link>?</p>}
         {shelves.length > 0 && <div className="chips">{shelves.map((s) => <Link key={s.href} href={s.href} className="chip">Category: {s.label}</Link>)}</div>}
       </header>
       <section>

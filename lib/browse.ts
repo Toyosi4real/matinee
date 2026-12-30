@@ -55,9 +55,9 @@ export const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu,
 const closed = (s: string): string => fold(s.replace(/['’ʼ`]/g, ''))
 
 /** The words of a film, made plain. Worked out once per film: doing it again for 3,000 films at every letter typed was nearly all the time a search took. */
-interface Words { names: string[]; title: string; people: string; rest: string }
+export interface Words { names: string[]; title: string; people: string; rest: string }
 const known = new WeakMap<Card, Words>()
-function wordsOf(film: Card): Words {
+export function wordsOf(film: Card): Words {
   let w = known.get(film)
   if (!w) {
     const names = [fold(film.title), closed(film.title)]

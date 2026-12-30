@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ARRANGE, arrange, browse, fromParams, GROUPS, KINDS, LENGTHS, picked, SORTS, toParams, toggle, type Arrange, type Group, type Query, type Sort } from '@/lib/browse'
 import { useCatalogue } from '@/lib/cards'
 import { GROUP_NAMES, namer } from '@/lib/names'
+import { didYouMean } from '@/lib/spelling'
 import { FilmCard } from './card'
 import { Close, Dice, Gear, Search } from './icons'
 import { Row } from './row'
@@ -50,6 +51,7 @@ export function Browse() {
   // The address keeps the words without the space after them. The box must not lose it, or the next word is glued to the last.
   useEffect(() => { setShown(PAGE); setText((typed) => (typed.trim() === q.text ? typed : q.text)) }, [key, q.text])
   const result = useMemo(() => (data ? browse(data.films, q) : null), [data, q])
+  const meant = useMemo(() => (data && result?.total === 0 && q.text ? didYouMean(data.films, q.text) : null), [data, result, q.text])
   const shelves = useMemo(() => (result ? arrange(result.films, q.arrange) : []), [result, q.arrange])
   useEffect(() => {
     const el = more.current
@@ -111,7 +113,7 @@ export function Browse() {
           </div>
         )}
         {result.total === 0 ? (
-          <div className="empty"><h2>No film matches all of that</h2><p>Remove a choice to widen the list. The numbers beside each filter show how many films it would leave.</p><button type="button" className="btn main" onClick={() => set({ ...q, picks: fromParams(new URLSearchParams()).picks, text: '' })}>Clear every choice</button></div>
+          <div className="empty"><h2>No film matches all of that</h2>{meant && <p>Did you mean <button type="button" className="meant" onClick={() => set({ ...q, text: meant })}>{meant}</button>?</p>}<p>Remove a choice to widen the list. The numbers beside each filter show how many films it would leave.</p><button type="button" className="btn main" onClick={() => set({ ...q, picks: fromParams(new URLSearchParams()).picks, text: '' })}>Clear every choice</button></div>
         ) : q.arrange === 'none' ? (
           <div className="grid">{result.films.slice(0, shown).map((f) => <FilmCard key={f.id} film={f} genre={genreName(f)} />)}</div>
         ) : (

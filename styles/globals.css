@@ -59,6 +59,7 @@ img, video, svg { display: block; }
 .search-drop small { color: var(--ink2); }
 .search-all { width: 100%; text-align: left; padding: 10px 8px; color: var(--accent-text); font-weight: 600; border-radius: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .search-all:hover { background: var(--bg3); }
+.meant { color: var(--accent-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; } .meant:hover { text-decoration-thickness: 2.5px; }
 .tabs { display: none; }
 .foot { padding: 40px var(--pad) 48px; margin-top: 72px; border-top: 1px solid var(--line); color: var(--ink3); font-size: 13px; display: grid; gap: 8px; max-width: 1680px; margin-inline: auto; width: 100%; }
 .foot p { max-width: 90ch; } .foot b { color: var(--ink2); } .foot a { text-decoration: underline; text-underline-offset: 3px; }

@@ -11,6 +11,7 @@ import { alike, recommend } from '../lib/recommend.ts'
 import { target } from '../lib/room.ts'
 import { findScenes, marked, plain, type Script } from '../lib/scenes.ts'
 import { isOurStill, stillUrl } from '../lib/still.ts'
+import { didYouMean, distance } from '../lib/spelling.ts'
 import { act, load, parse, unfinished } from '../lib/store.ts'
 
 const films = JSON.parse(fs.readFileSync(new URL('../data/films.json', import.meta.url), 'utf8')) as Film[]
@@ -66,6 +67,13 @@ test('a search finds a film by title, with or without accents, and a link keeps 
   const back = fromParams(new URLSearchParams(toParams(q)))
   assert.deepEqual({ ...back, seed: 0 }, { ...q, seed: 0 })
   assert.ok(arrange(browse(cards, q).films, 'decade').every((s) => s.films.length > 0))
+})
+
+test('a misspelt search is answered with one that finds something', () => {
+  assert.equal(distance('kitten', 'sitting', 3), 3); assert.equal(distance('ab', 'ba', 2), 1); assert.equal(distance('short', 'much longer', 2), 3); assert.equal(distance('same', 'same', 1), 0)
+  for (const [typed, meant] of [['nosferatoo', 'nosferatu'], ['charly chaplin', 'charlie chaplin'], ['dr caligary', 'dr caligari'], ['Buster Keeton', 'buster keaton'], ['Fritz Lnag', 'fritz lang']] as const) assert.equal(didYouMean(cards, typed), meant)
+  // Nothing close, too short to guess at, nothing at all, or a search that works: no guess.
+  for (const typed of ['nosferatu', 'xqzwvk', 'zq', '', '?!', 'one two three four five six seven']) assert.equal(didYouMean(cards, typed), null, typed)
 })
 
 test('suggestions say why, never repeat what was watched, and avoid what was disliked', () => {
