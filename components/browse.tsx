@@ -47,7 +47,8 @@ export function Browse() {
   const more = useRef<HTMLDivElement>(null)
   const set = (next: Query): void => { const s = toParams(next); history.replaceState(null, '', s ? `/browse?${s}` : '/browse') }
 
-  useEffect(() => { setShown(PAGE); setText(q.text) }, [key, q.text])
+  // The address keeps the words without the space after them. The box must not lose it, or the next word is glued to the last.
+  useEffect(() => { setShown(PAGE); setText((typed) => (typed.trim() === q.text ? typed : q.text)) }, [key, q.text])
   const result = useMemo(() => (data ? browse(data.films, q) : null), [data, q])
   const shelves = useMemo(() => (result ? arrange(result.films, q.arrange) : []), [result, q.arrange])
   useEffect(() => {
@@ -96,7 +97,7 @@ export function Browse() {
             <p className="muted" aria-live="polite">{result.total.toLocaleString('en')} {result.total === 1 ? 'film' : 'films'}{chosen.length > 1 ? ` match all ${chosen.length} choices` : ''}</p>
           </div>
           <div className="tools">
-            <label className="tool-find"><Search width={16} height={16} /><input value={text} placeholder="Title, person, year…" aria-label="Search within these films" onChange={(e) => { setText(e.target.value); set({ ...q, text: e.target.value }) }} /></label>
+            <label className="tool-find"><Search width={16} height={16} /><input value={text} placeholder="Title, person, year…" aria-label="Search within these films" maxLength={120} onChange={(e) => { setText(e.target.value); set({ ...q, text: e.target.value }) }} /></label>
             <button type="button" className="btn small tool-filters" onClick={() => setSheet(true)}><Gear width={16} height={16} />Filters{chosen.length > 0 && ` (${chosen.length})`}</button>
             <label className="tool-pick"><span>Sort</span><select value={q.sort} onChange={(e) => set({ ...q, sort: e.target.value as Sort, seed: Math.floor(Math.random() * 1e6) + 1 })}>{Object.entries(SORTS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
             <label className="tool-pick"><span>Group by</span><select value={q.arrange} onChange={(e) => set({ ...q, arrange: e.target.value as Arrange })}>{Object.entries(ARRANGE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
