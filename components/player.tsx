@@ -207,6 +207,20 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
     if (closing.current) setMenu('')
     waking.current = e.pointerType === 'touch' && hidden
   }
+  // Media keys, headphones and the lock screen: they show the film's name and picture, and work like the buttons here.
+  useEffect(() => {
+    const media = navigator.mediaSession
+    if (!media || !started) return
+    media.metadata = new MediaMetadata({ title: film.title, artist: film.directors[0] ?? '', album: `Matinee · ${film.year}`, artwork: [{ src: new URL(still({ id: film.id, seconds: film.video.seconds }, 500), location.href).href, type: 'image/jpeg' }] })
+    const step = (by: number): void => { if (video.current) seek(video.current.currentTime + by) }
+    const does: [MediaSessionAction, MediaSessionActionHandler][] = [
+      ['play', toggle], ['pause', toggle], ['seekbackward', (d) => step(-(d.seekOffset ?? 10))], ['seekforward', (d) => step(d.seekOffset ?? 10)], ['seekto', (d) => { if (d.seekTime !== undefined) seek(d.seekTime) }],
+    ]
+    const set = (action: MediaSessionAction, act: MediaSessionActionHandler | null): void => { try { media.setActionHandler(action, act) } catch { /* this browser does not know this key */ } }
+    for (const [action, act] of does) set(action, act)
+    return () => { media.metadata = null; for (const [action] of does) set(action, null) }
+  }, [film, started, toggle, seek])
+
   const at = (e: React.PointerEvent): { x: number; t: number } => {
     const r = bar.current!.getBoundingClientRect()
     const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))

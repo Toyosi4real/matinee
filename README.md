@@ -12,7 +12,7 @@ A film website. Free films play in full in its own player; new films and series 
 - **Double bill.** Every new film is paired with a free classic to watch after it, with the reason for the pairing.
 - **My sources.** Add a service you use once (a name and a search address) and it appears on every film. Or play a file from your own device.
 - A feed of film moments and new trailers to flick through, voice search, watch history, watch later, lists, likes, and suggestions that say why each film was picked. All of it is kept in your browser; there are no accounts.
-- A player with quality, speed, subtitles, picture in picture, keyboard control and resume.
+- A player with quality, speed, subtitles, picture in picture, keyboard control, media keys and the lock screen, and resume.
 
 ## Run it
 
