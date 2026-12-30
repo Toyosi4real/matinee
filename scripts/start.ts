@@ -13,9 +13,9 @@ const children: ChildProcess[] = []
 const stop = (code = 0): void => { for (const c of children) c.kill(); process.exit(code) }
 process.on('SIGINT', () => stop()).on('SIGTERM', () => stop())
 
-const run = (command: string, args: string[], env = {}): void => {
+const run = (command: string, args: string[], env = {}, ended = (code: number | null): void => stop(code ?? 1)): void => {
   const child = spawn(command, args, { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } })
-  child.on('exit', (code) => stop(code ?? 1))
+  child.on('exit', ended)
   children.push(child)
 }
 
@@ -30,7 +30,9 @@ try {
 // Nothing else from that file is passed on.
 const fromFile = (): string => { try { return parseEnv(fs.readFileSync(path.join(root, '.env.local'), 'utf8')).ADMIN_KEY ?? '' } catch { return '' } }
 const adminKey = process.env.ADMIN_KEY ?? fromFile()
-if (rooms) run(path.join(root, 'bin/rooms'), ['-addr', `127.0.0.1:${roomsPort}`, '-origins', `http://localhost:${port},http://127.0.0.1:${port}`, '-echoes', path.join(root, '.echoes.json')], { ADMIN_KEY: adminKey })
+if (rooms) run(path.join(root, 'bin/rooms'), ['-addr', `127.0.0.1:${roomsPort}`, '-origins', `http://localhost:${port},http://127.0.0.1:${port}`, '-echoes', path.join(root, '.echoes.json')], { ADMIN_KEY: adminKey },
+  // Only watch together needs it, so the films stay up without it. Its own message above says why it stopped.
+  () => console.warn(`Watch together has stopped. If port ${roomsPort} is taken, choose another with ROOMS_PORT. Everything else works.`))
 const env = { NEXT_PUBLIC_ROOMS: rooms ? `http://localhost:${roomsPort}` : '', NEXT_TELEMETRY_DISABLED: '1' }
 // The room server's address is built into the pages and their security policy. So a build is reused only when this script made it,
 // for the same address: one made by `npm run build` or for another ROOMS_PORT would leave watch together switched off.
