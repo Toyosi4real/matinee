@@ -6,6 +6,7 @@ import { useCatalogue } from '@/lib/cards'
 import type { Card } from '@/lib/film'
 import { namer, reason } from '@/lib/names'
 import { recommend } from '@/lib/recommend'
+import { tabKeys } from '@/lib/tab-keys'
 import { act, load, pack, unfinished, unpack, useSaved } from '@/lib/store'
 import { FilmCard } from './card'
 import { Close, Plus } from './icons'
@@ -83,7 +84,7 @@ export function Library() {
       <header className="page-head">
         <p className="eyebrow">Kept in this browser only</p>
         <h1 className="display">My library</h1>
-        <div className="chips" role="tablist">{TABS.map(([id, label]) => <button type="button" role="tab" aria-selected={tab === id} key={id} className={`chip${tab === id ? ' on' : ''}`} onClick={() => setTab(id)}>{label}</button>)}</div>
+        <div className="chips" role="tablist" aria-label="Parts of your library" onKeyDown={tabKeys}>{TABS.map(([id, label]) => <button type="button" role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} key={id} className={`chip${tab === id ? ' on' : ''}`} onClick={() => setTab(id)}>{label}</button>)}</div>
       </header>
       {tab === 'for-you' && (picks.length === 0 ? <div className="empty"><h2>Nothing to go on yet</h2><p>Like a film or watch one, and suggestions appear here. Each one tells you which film and which detail led to it.</p><Link href="/browse" className="btn main">Browse the films</Link></div>
         : <div className="grid">{picks.map((p) => <FilmCard key={p.film.id} film={p.film} genre={genre(p.film)} why={`You ${saved.liked.includes(p.because.film.id) ? 'liked' : 'watched'} ${p.because.film.title}: ${p.because.share}`} />)}</div>)}

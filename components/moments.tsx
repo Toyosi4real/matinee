@@ -5,6 +5,7 @@ import type { TrailerItem } from '@/app/api/trailers/route'
 import { useCatalogue } from '@/lib/cards'
 import { COMMONS, moment, runtime, type Card } from '@/lib/film'
 import { namer } from '@/lib/names'
+import { tabKeys } from '@/lib/tab-keys'
 import { act, useSaved } from '@/lib/store'
 import { Check, Clock, Down, Mute, Pause, Play, Sound, Up } from './icons'
 import { Still } from './still'
@@ -93,9 +94,9 @@ export function Moments({ trailers }: { trailers: boolean }) {
   const name = data ? namer(data.tree) : null
   return (
     <div className="moments">
-      <div className="moments-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'films'} onClick={() => setTab('films')}>From the films</button>
-        {trailers && <button type="button" role="tab" aria-selected={tab === 'trailers'} onClick={() => setTab('trailers')}>New trailers</button>}
+      <div className="moments-tabs" role="tablist" aria-label="What to flick through" onKeyDown={tabKeys}>
+        <button type="button" role="tab" aria-selected={tab === 'films'} tabIndex={tab === 'films' ? 0 : -1} onClick={() => setTab('films')}>From the films</button>
+        {trailers && <button type="button" role="tab" aria-selected={tab === 'trailers'} tabIndex={tab === 'trailers' ? 0 : -1} onClick={() => setTab('trailers')}>New trailers</button>}
       </div>
       <div className="moments-feed" ref={feed}>
         {failed && <div className="slide msg"><p>The films could not be loaded.</p><button type="button" className="btn main" onClick={retry}>Try again</button></div>}

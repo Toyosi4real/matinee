@@ -6,6 +6,7 @@ import type { Entry } from '@/lib/activity'
 import type { CurationView, Listed, Lite, RowView, Status } from '@/lib/admin-view'
 import type { Change } from '@/lib/curation'
 import { runtime } from '@/lib/film'
+import { tabKeys } from '@/lib/tab-keys'
 import { ISSUES, type Count, type Health, type IssueId } from '@/lib/health'
 import { RoomsTab, type Rooms } from './admin-rooms'
 import { Check, Close, Down, Plus, Search } from './icons'
@@ -345,8 +346,8 @@ export function Admin({ ends }: { ends: number }) {
             <div><dt>Featured</dt><dd>{cur.pins.length}</dd><small>of {cur.limits.pins} places</small></div>
             <div><dt>Rooms open</dt><dd>{open ? open.length : '–'}</dd><small>{open ? `${open.reduce((n, r) => n + r.people.length, 0)} watching together` : rooms ? 'watch together is not answering' : 'looking…'}</small></div>
           </dl>
-          <nav className="ad-tabs" role="tablist" aria-label="Parts of the control room">
-            {TABS.map(([id, name]) => <button type="button" key={id} role="tab" id={`ad-tab-${id}`} aria-selected={tab === id} aria-controls="ad-panel" onClick={() => go(id)}>{name}{id === 'hidden' && cur.hidden.length > 0 && <small>{cur.hidden.length}</small>}{id === 'rooms' && open && open.length > 0 && <small className="cool">{open.length}</small>}</button>)}
+          <nav className="ad-tabs" role="tablist" aria-label="Parts of the control room" onKeyDown={tabKeys}>
+            {TABS.map(([id, name]) => <button type="button" key={id} role="tab" id={`ad-tab-${id}`} aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} aria-controls="ad-panel" onClick={() => go(id)}>{name}{id === 'hidden' && cur.hidden.length > 0 && <small>{cur.hidden.length}</small>}{id === 'rooms' && open && open.length > 0 && <small className="cool">{open.length}</small>}</button>)}
           </nav>
           <div id="ad-panel" role="tabpanel" aria-labelledby={`ad-tab-${tab}`} className="ad-panel">
             {tab === 'home' && <HomeTab cur={cur} act={act} />}
