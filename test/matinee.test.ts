@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import { test } from 'node:test'
 import { browse, emptyQuery, fromParams, score, toParams, toggle, arrange } from '../lib/browse.ts'
 import { tabFor } from '../lib/tab-keys.ts'
+import { nextSize } from '../lib/picture.ts'
 import { excerpt, split } from '../lib/text.ts'
 import { captionsAtStart, captionsOn } from '../lib/captions.ts'
 import { pairFor } from '../lib/double-bill.ts'
@@ -257,4 +258,16 @@ test('a source somebody adds must be a real web address and cannot carry a scrip
   assert.equal(fill('https://e.com/s?q={title}&y={year}', 'M & Ms: "A" Film', 1931), 'https://e.com/s?q=M%20%26%20Ms%3A%20%22A%22%20Film&y=1931')
   assert.deepEqual(read('[{"name":"A","url":"https://a.example/{title}"},{"name":"B","url":"javascript:1"},{"name":5,"url":"https://c.example"}]'), [{ name: 'A', url: 'https://a.example/{title}' }])
   assert.deepEqual(read('{'), [])
+})
+
+test('a film whose picture sizes all fail is given up on instead of being switched between them for ever', () => {
+  const sizes: [number, string][] = [[480, 'a'], [720, 'b']]
+  const tried = new Set<number>()
+  let at: number | null = 480
+  let switches = 0
+  while (at !== null && switches < 100) { tried.add(at); at = nextSize(sizes, tried); if (at !== null) switches++ }
+  assert.equal(switches, 1)                                  // 480 fails, 720 is tried once, then the error is shown
+  assert.equal(nextSize(sizes, new Set([480])), 720)
+  assert.equal(nextSize(sizes, new Set()), 480)
+  assert.equal(nextSize([], new Set()), null)
 })

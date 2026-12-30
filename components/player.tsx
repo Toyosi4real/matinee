@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { captionsAtStart, captionsOn } from '@/lib/captions'
 import { clock, still, type Film } from '@/lib/film'
+import { nextSize } from '@/lib/picture'
 import { follow, type Room } from '@/lib/room'
 import { Echoes } from './echoes'
 import { MOMENT } from './scenes'
@@ -48,6 +49,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
   const [note, setNote] = useState('')
   const [resumed, setResumed] = useState(0)
   const [failed, setFailed] = useState(false)
+  const tried = useRef(new Set<number>())   // picture sizes that have already failed to load
   const [blocked, setBlocked] = useState(false)
   const [mini, setMini] = useState(false)
   useEffect(() => { setMini(document.pictureInPictureEnabled === true) }, [])
@@ -61,7 +63,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
   // Start-up: remembered settings, and the place this film was left at.
   useEffect(() => {
     const p = prefs()
-    setVolume(p.volume); setMuted(p.muted); setQuality(pick(film, p.quality))
+    setVolume(p.volume); setMuted(p.muted); tried.current.clear(); setQuality(pick(film, p.quality))
     setCaptions(captionsAtStart(tracks, p.captions, p.captionsOff))
     if (!roomRef.current) {
       const seen = load().history.find((h) => h.id === film.id)
@@ -131,6 +133,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
     const v = video.current
     if (!v) return
     const place = v.currentTime || time
+    tried.current.clear()
     setFailed(false)
     v.load()
     if (roomRef.current) return
@@ -253,7 +256,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
         onProgress={(e) => { const b = e.currentTarget.buffered; const t = e.currentTarget.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 1 && b.end(i) >= t) setLoaded(b.end(i)) }}
         onWaiting={() => { setWaiting(true); room?.stalled() }} onCanPlay={() => { setWaiting(false); room?.ready() }} onPlaying={() => { setWaiting(false); room?.ready() }}
         onEnded={() => { if (!room) act.progress(film.id, Math.floor(length), Math.floor(length)); onEnd?.() }}
-        onError={() => { if (quality !== 0 && film.video.sizes.length > 1) { const next = film.video.sizes.find(([p]) => p !== quality); if (next) { pending.current = video.current?.currentTime ?? null; setQuality(next[0]); return } } setFailed(true) }}>
+        onError={() => { if (quality !== null && quality !== 0) { tried.current.add(quality); const next = nextSize(film.video.sizes, tried.current); if (next !== null) { pending.current = video.current?.currentTime ?? null; setQuality(next); return } } setFailed(true) }}>
         {tracks.map((t) => <track key={t.lang} kind="subtitles" src={`/api/subtitles?film=${film.id}&lang=${encodeURIComponent(t.lang)}`} srcLang={t.lang} label={t.label} />)}
       </video>
 
@@ -302,7 +305,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
             {menu === 'settings' && (
               <div className="p-pop two" role="menu">
                 {!room && <div><b>Speed</b>{SPEEDS.map((s) => <button type="button" role="menuitemradio" aria-checked={speed === s} key={s} onClick={() => setSpeed(s)}>{s === 1 ? 'Normal' : `${s}×`}{speed === s && <Check width={16} height={16} />}</button>)}</div>}
-                <div><b>Picture</b>{[...film.video.sizes.map(([p]) => p).reverse(), ...(film.video.original ? [0] : [])].map((p) => <button type="button" role="menuitemradio" aria-checked={quality === p} key={p} onClick={() => { pending.current = video.current?.currentTime ?? null; setQuality(p); keep({ quality: p }); setMenu('') }}>{p === 0 ? 'Original' : `${p}p`}{quality === p && <Check width={16} height={16} />}</button>)}</div>
+                <div><b>Picture</b>{[...film.video.sizes.map(([p]) => p).reverse(), ...(film.video.original ? [0] : [])].map((p) => <button type="button" role="menuitemradio" aria-checked={quality === p} key={p} onClick={() => { pending.current = video.current?.currentTime ?? null; tried.current.clear(); setQuality(p); keep({ quality: p }); setMenu('') }}>{p === 0 ? 'Original' : `${p}p`}{quality === p && <Check width={16} height={16} />}</button>)}</div>
               </div>
             )}
           </span>
