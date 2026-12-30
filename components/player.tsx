@@ -212,7 +212,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
   const names = room?.people.filter((p) => !p.ready).map((p) => p.name) ?? []
 
   return (
-    <div ref={box} className={`player${hidden ? ' idle' : ''}`} onPointerDownCapture={press} onPointerMove={wake} onPointerLeave={() => playing && setIdle(true)}>
+    <div ref={box} className={`player${hidden ? ' idle' : ''}`} onPointerDownCapture={press} onKeyDownCapture={wake} onFocus={wake} onPointerMove={wake} onPointerLeave={() => playing && setIdle(true)}>
       <video ref={video} className="p-video" playsInline preload="metadata" poster={still({ id: film.id, seconds: film.video.seconds }, 1280)} tabIndex={-1}
         onClick={() => { if (!closing.current) toggle(); wake() }} onDoubleClick={full}
         onPlay={() => { setPlaying(true); setStarted(true); wake() }} onPause={() => setPlaying(false)}
