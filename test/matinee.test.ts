@@ -51,6 +51,9 @@ test('a search finds a film by title, with or without accents, and a link keeps 
   const nosferatu = cards.find((f) => f.title === 'Nosferatu')!
   assert.ok(score(nosferatu, 'nosferatu') > 0 && score(nosferatu, 'NOSFÉRATU') > 0)
   assert.equal(score(nosferatu, 'zzzz qqqq'), 0)
+  // The language spoken is something people type too. A silent film speaks none.
+  assert.ok(browse(cards, { ...emptyQuery(), text: 'russian comedy' }).films.every((f) => f.genres.includes('comedy') || f.branches.some((b) => b.includes('comedy')) || /comedy/i.test(f.title)))
+  assert.ok(score({ ...nosferatu, silent: false, languages: ['Hindi'] }, 'hindi') > 0); assert.equal(score({ ...nosferatu, silent: true, languages: ['Hindi'] }, 'hindi'), 0)
   // An apostrophe may be typed, left out or swallowed, and letters such as ø and ł are found by the ones on every keyboard.
   const called = (title: string, director = ''): (typeof cards)[number] => ({ ...nosferatu, title, directors: director ? [director] : [], cast: [] })
   for (const q of ["the devil's needle", 'the devils needle', 'devil s needle', 'devils']) assert.ok(score(called("The Devil's Needle"), q) > 0, q)

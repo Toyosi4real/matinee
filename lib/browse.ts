@@ -64,7 +64,7 @@ function wordsOf(film: Card): Words {
     const credits = [...film.directors, ...film.cast].join(' ')
     w = {
       names, title: names.join(' '), people: `${fold(credits)} ${closed(credits)}`,
-      rest: fold([...film.genres, ...film.branches, ...film.countries, ...film.studios, String(film.year), film.silent ? 'silent' : '', `${decade(film.year)}s`].join(' ')),
+      rest: fold([...film.genres, ...film.branches, ...film.countries, ...film.studios, String(film.year), ...(film.silent ? ['silent'] : film.languages), `${decade(film.year)}s`].join(' ')),
     }
     known.set(film, w)
   }
