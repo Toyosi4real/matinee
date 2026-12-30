@@ -296,7 +296,7 @@ export function parseTime(text: string, now: number): { minutes: number; until: 
   // "21h30" and "21.30" are how much of Europe writes a time of day.
   if (/^(9|1\d|2[0-3])[h.]\d{2}$/.test(s)) return by(clockOf(s))
   const num = (v: string): number => Number(v.replace(',', '.'))
-  let m = /^(\d+(?:[.,]\d+)?) ?(?:h|hr|hrs|hour|hours)(?: ?(?:and )?(\d{1,2}) ?(?:m|min|mins|minutes)?)?$/.exec(s)
+  let m = /^(\d+(?:[.,]\d+)?) ?(?:h|hr|hrs|hour|hours)(?: ?(?:and )?(\d{1,2}) ?(?:m|min|mins|minute|minutes)?)?$/.exec(s)
   if (m) return length(num(m[1]!) * 60 + Number(m[2] ?? 0))
   m = /^(\d+) ?(?:m|min|mins|minute|minutes)$/.exec(s)
   if (m) return length(Number(m[1]))

@@ -167,7 +167,7 @@ test('tonight: watched films stay out, a locked film stays in, and a swap change
 test('tonight: the time can be typed as a length or as an hour to be done by', () => {
   const now = 20 * 60 + 45
   const length = (text: string): number | undefined => { const r = parseTime(text, now); return r?.until === null ? r.minutes : undefined }
-  for (const [text, minutes] of [['2h30', 150], ['2 h 30', 150], ['2 h 30 min', 150], ['2h 30m', 150], ['2 hours and 15 minutes', 135], ['1.5h', 90], ['1,5 hours', 90], ['3 hrs', 180], ['150 min', 150], ['95m', 95], ['90', 90], ['2', 120], ['2:30', 150], ['  1 hour ', 60], ['12 hours', 480]] as const) assert.equal(length(text), minutes, text)
+  for (const [text, minutes] of [['2h30', 150], ['2 h 30', 150], ['2 h 30 min', 150], ['2h 30m', 150], ['2 hours and 15 minutes', 135], ['1 hour 1 minute', 61], ['2 hours and 1 minute', 121], ['1.5h', 90], ['1,5 hours', 90], ['3 hrs', 180], ['150 min', 150], ['95m', 95], ['90', 90], ['2', 120], ['2:30', 150], ['  1 hour ', 60], ['12 hours', 480]] as const) assert.equal(length(text), minutes, text)
   for (const [text, until, minutes] of [['until 23:15', 1395, 150], ['till 23.15', 1395, 150], ['by 11pm', 1380, 135], ['11:30 pm', 1410, 165], ['until midnight', 0, 195], ['until 1am', 60, 255], ['23:15', 1395, 150], ['21h30', 1290, 45], ['by 1 a.m.', 60, 255], ['until 9', 540, 480]] as const) assert.deepEqual(parseTime(text, now), { minutes, until }, text)
   for (const bad of ['', 'soon', '5 min', 'until 25:00', 'until 20:50', '13pm', '2:75', '-3', 'until']) assert.equal(parseTime(bad, now), null, bad)
 })
