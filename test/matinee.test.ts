@@ -129,6 +129,14 @@ test('a kept copy of the library comes back whole, and adds to what is there wit
   for (const other of ['', '{', 'null', '[]', '{"liked":["Q1"]}', '"library"']) assert.equal(unpack(other), null, other)
 })
 
+test('a list can be given another name, but not an empty one', () => {
+  act.newList('Horor', 'Q1'); act.newList('Other')
+  const [a, b] = load().lists.slice(-2)
+  act.renameList(a!.id, '  Horror night '); assert.deepEqual(load().lists.slice(-2), [{ ...a, name: 'Horror night' }, b])
+  act.renameList(a!.id, '   '); assert.equal(load().lists.at(-2)!.name, 'Horror night')
+  act.dropList(a!.id); act.dropList(b!.id)
+})
+
 test('clearing the history forgets what was watched and nothing else', () => {
   act.progress('Q7', 120, 3000); act.progress('Q8', 60, 3000)
   const before = load()

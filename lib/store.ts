@@ -71,6 +71,7 @@ export const act = {
   forgetAll: () => save(() => ({ history: [] })),
   newList: (name: string, film?: string) => save((s) => ({ lists: [...s.lists, { id: crypto.randomUUID(), name: name.trim().slice(0, 60) || 'My list', films: film ? [film] : [] }] })),
   inList: (list: string, film: string) => save((s) => ({ lists: s.lists.map((l) => (l.id === list ? { ...l, films: flip(l.films, film) } : l)) })),
+  renameList: (list: string, name: string) => save((s) => ({ lists: s.lists.map((l) => (l.id === list ? { ...l, name: name.trim().slice(0, 60) || l.name } : l)) })),
   dropList: (list: string) => save((s) => ({ lists: s.lists.filter((l) => l.id !== list) })),
   restore: (copy: Saved) => save((s) => merge(s, copy)),
   name: (name: string) => save(() => ({ name: name.slice(0, 24) })),

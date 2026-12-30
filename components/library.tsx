@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useRef } from 'react'
 import { useCatalogue } from '@/lib/cards'
 import type { Card } from '@/lib/film'
 import { namer, reason } from '@/lib/names'
@@ -39,6 +39,21 @@ function Keep() {
       </div>
       <p className="keep-note" role="status">{note}</p>
     </section>
+  )
+}
+
+/** A list's name, and the way to change it. Escape leaves it as it was. */
+function ListName({ list }: { list: { id: string; name: string } }) {
+  const [text, setText] = useState<string | null>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const done = (keep: boolean): void => { if (keep && text !== null) act.renameList(list.id, text); setText(null); requestAnimationFrame(() => button.current?.focus()) }
+  if (text === null) return <h2>{list.name} <button type="button" ref={button} className="list-rename" aria-label={`Rename ${list.name}`} onClick={() => setText(list.name)}>Rename</button></h2>
+  return (
+    <form className="list-new" onSubmit={(e) => { e.preventDefault(); done(true) }} onKeyDown={(e) => { if (e.key === 'Escape') done(false) }}>
+      <input value={text} onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} aria-label={`New name for ${list.name}`} maxLength={60} autoFocus />
+      <button type="submit" className="btn main small" disabled={!text.trim()}>Save</button>
+      <button type="button" className="btn small" onClick={() => done(false)}>Cancel</button>
+    </form>
   )
 }
 
@@ -96,7 +111,7 @@ export function Library() {
           {saved.lists.length === 0 && <div className="empty"><p>Lists are for anything: a horror night, films to show a friend, one director’s work in order.</p></div>}
           {saved.lists.map((l) => (
             <section key={l.id}>
-              <header className="row-head flat"><div><h2>{l.name}</h2><p>{l.films.length} {l.films.length === 1 ? 'film' : 'films'}</p></div><button type="button" className="btn small" onClick={() => (sure === l.id ? act.dropList(l.id) : setSure(l.id))} onBlur={() => setSure('')}>{sure === l.id ? 'Press again to delete' : 'Delete list'}</button></header>
+              <header className="row-head flat"><div><ListName list={l} /><p>{l.films.length} {l.films.length === 1 ? 'film' : 'films'}</p></div><button type="button" className="btn small" onClick={() => (sure === l.id ? act.dropList(l.id) : setSure(l.id))} onBlur={() => setSure('')}>{sure === l.id ? 'Press again to delete' : 'Delete list'}</button></header>
               {l.films.length === 0 ? <p className="muted">Empty. Use “Add to list” on any film page.</p> : grid(find(l.films), '', (id) => act.inList(l.id, id))}
             </section>
           ))}
