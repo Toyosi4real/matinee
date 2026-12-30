@@ -295,6 +295,10 @@ body:has(.hero) .top:not(.down) .search-drop { --ink: var(--ink-pop, #eeecf8); -
 .removable:hover > button, .removable > button:focus-visible { opacity: 1; } @media (hover: none) { .removable > button { opacity: 1; } }
 .list-new { display: flex; gap: 8px; margin-bottom: 26px; max-width: 480px; } .list-new input { flex: 1; height: 40px; border-radius: 99px; }
 
+.keep { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 28px; margin-top: 56px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg2); }
+.keep h2 { font-size: 18px; font-weight: 750; font-stretch: 88%; } .keep > div > p { color: var(--ink2); font-size: 14px; line-height: 1.5; max-width: 68ch; margin-top: 4px; } .keep-go { display: flex; gap: 8px; flex-wrap: wrap; }
+.keep-go label { position: relative; cursor: pointer; } .keep-go input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; } .keep-go label:focus-within { outline: 2px solid var(--accent-text); outline-offset: 2px; } .keep-note { flex-basis: 100%; color: var(--accent-text); font-size: 14px; font-weight: 600; } .keep-note:empty { display: none; }
+
 /* New films and series */
 .tcard { display: block; min-width: 0; }
 .tcard-pic { position: relative; display: grid; place-items: center; aspect-ratio: 2 / 3; border-radius: var(--r); overflow: hidden; background: linear-gradient(160deg, var(--bg4), var(--bg3)); box-shadow: 0 0 0 1px var(--line); transition: transform .25s cubic-bezier(.2, .7, .2, 1), box-shadow .25s; }

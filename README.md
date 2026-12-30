@@ -11,7 +11,7 @@ A film website. Free films play in full in its own player; new films and series 
 - **Tonight.** Say how long you have ("2h30", or "until 23:15") and what you are in the mood for, and Matinee plans the film night from the free films: a short to open, the main feature last, intermissions between, with the time each film starts and ends and a line on why it was picked. The films are chosen to fill the time as closely as they can without running over. Swap any film for another that still fits, lock one and plan again around it, reshuffle, share the night as a link, or press Start the night and it plays in order with a countdown between films.
 - **Double bill.** Every new film is paired with a free classic to watch after it, with the reason for the pairing.
 - **My sources.** Add a service you use once (a name and a search address) and it appears on every film. Or play a file from your own device.
-- A feed of film moments and new trailers to flick through, voice search, watch history, watch later, lists, likes, and suggestions that say why each film was picked. All of it is kept in your browser; there are no accounts.
+- A feed of film moments and new trailers to flick through, voice search, watch history, watch later, lists, likes, and suggestions that say why each film was picked. All of it is kept in your browser; there are no accounts. My library can save it all to a file and bring it back, in this browser or another.
 - A player with quality, speed, subtitles, picture in picture, keyboard control, media keys and the lock screen, and resume.
 
 ## Run it

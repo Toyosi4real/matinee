@@ -10,7 +10,7 @@ export interface Saved {
 }
 const KEY = 'matinee'
 const EMPTY: Saved = { liked: [], disliked: [], later: [], history: [], lists: [], name: '' }
-const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [])
+const strings = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string'))] : [])
 
 /** Reads saved data that may come from an older version or have been edited by hand. */
 export function parse(text: string | null): Saved {
@@ -21,6 +21,24 @@ export function parse(text: string | null): Saved {
     liked: strings(v.liked), disliked: strings(v.disliked), later: strings(v.later), name: typeof v.name === 'string' ? v.name.slice(0, 24) : '',
     history: list(v.history).filter((h) => typeof h.id === 'string' && Number.isFinite(h.seconds) && Number.isFinite(h.at)).map((h) => ({ id: h.id as string, at: h.at as number, seconds: h.seconds as number, length: Number(h.length) || 0 })),
     lists: list(v.lists).filter((l) => typeof l.id === 'string' && typeof l.name === 'string').map((l) => ({ id: l.id as string, name: l.name as string, films: strings(l.films) })),
+  }
+}
+
+/** The library as a file somebody can keep, or take to another browser. */
+export const pack = (s: Saved, now = new Date()): string => `${JSON.stringify({ matinee: 'library', saved: now.toISOString(), ...s }, null, 1)}\n`
+/** Reads such a file. Null when it is some other file. */
+export function unpack(text: string): Saved | null {
+  try { return (JSON.parse(text) as { matinee?: unknown } | null)?.matinee === 'library' ? parse(text) : null } catch { return null }
+}
+/** Puts a kept copy together with what is here now. Nothing that is here is lost; for a film in both histories the later viewing counts. */
+export function merge(now: Saved, copy: Saved): Saved {
+  const both = (a: string[], b: string[]): string[] => [...new Set([...a, ...b])]
+  const liked = both(now.liked, copy.liked.filter((id) => !now.disliked.includes(id)))
+  const seen = new Set<string>()
+  return {
+    liked, disliked: both(now.disliked, copy.disliked).filter((id) => !liked.includes(id)), later: both(now.later, copy.later), name: now.name || copy.name,
+    history: [...now.history, ...copy.history].sort((a, b) => b.at - a.at).filter((h) => !seen.has(h.id) && seen.add(h.id)).slice(0, 400),
+    lists: [...now.lists.map((l) => { const same = copy.lists.find((c) => c.id === l.id); return same ? { ...l, films: both(l.films, same.films) } : l }), ...copy.lists.filter((c) => !now.lists.some((l) => l.id === c.id))],
   }
 }
 
@@ -54,6 +72,7 @@ export const act = {
   newList: (name: string, film?: string) => save((s) => ({ lists: [...s.lists, { id: crypto.randomUUID(), name: name.trim().slice(0, 60) || 'My list', films: film ? [film] : [] }] })),
   inList: (list: string, film: string) => save((s) => ({ lists: s.lists.map((l) => (l.id === list ? { ...l, films: flip(l.films, film) } : l)) })),
   dropList: (list: string) => save((s) => ({ lists: s.lists.filter((l) => l.id !== list) })),
+  restore: (copy: Saved) => save((s) => merge(s, copy)),
   name: (name: string) => save(() => ({ name: name.slice(0, 24) })),
 }
 /** Started, but not finished. The last few minutes are usually credits. */

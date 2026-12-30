@@ -13,7 +13,7 @@ import { codeIn, follow, target } from '../lib/room.ts'
 import { findScenes, marked, plain, type Script } from '../lib/scenes.ts'
 import { isOurStill, stillUrl } from '../lib/still.ts'
 import { didYouMean, distance } from '../lib/spelling.ts'
-import { act, load, parse, unfinished } from '../lib/store.ts'
+import { act, load, merge, pack, parse, unfinished, unpack } from '../lib/store.ts'
 
 const films = JSON.parse(fs.readFileSync(new URL('../data/films.json', import.meta.url), 'utf8')) as Film[]
 const cards = films.map(toCard)
@@ -112,6 +112,20 @@ test('what is saved stays for the visit when the browser will not store it', () 
   off = true
   act.later('Q5'); act.dislike('Q1')
   assert.deepEqual(load().later, ['Q5', 'Q3']); assert.deepEqual(load().liked, ['Q4', 'Q2']); assert.deepEqual(load().disliked, ['Q1'])
+})
+
+test('a kept copy of the library comes back whole, and adds to what is there without taking anything away', () => {
+  const film = (id: string, at: number, seconds: number): { id: string; at: number; seconds: number; length: number } => ({ id, at, seconds, length: 3000 })
+  const old = { liked: ['Q1', 'Q2'], disliked: ['Q3', 'Q9'], later: ['Q4'], name: 'Ann', history: [film('Q5', 50, 100), film('Q6', 40, 900)], lists: [{ id: 'a', name: 'Horror', films: ['Q1'] }, { id: 'b', name: 'Shorts', films: ['Q7'] }] }
+  assert.deepEqual(unpack(pack(old)), old)
+  assert.deepEqual(merge(parse(null), old), old)
+  assert.deepEqual(merge(old, old), old)
+  const now = { liked: ['Q9'], disliked: ['Q2'], later: ['Q8'], name: '', history: [film('Q6', 60, 1200)], lists: [{ id: 'a', name: 'Fright night', films: ['Q8'] }] }
+  assert.deepEqual(merge(now, old), {
+    liked: ['Q9', 'Q1'], disliked: ['Q2', 'Q3'], later: ['Q8', 'Q4'], name: 'Ann', history: [film('Q6', 60, 1200), film('Q5', 50, 100)],
+    lists: [{ id: 'a', name: 'Fright night', films: ['Q8', 'Q1'] }, { id: 'b', name: 'Shorts', films: ['Q7'] }],
+  })
+  for (const other of ['', '{', 'null', '[]', '{"liked":["Q1"]}', '"library"']) assert.equal(unpack(other), null, other)
 })
 
 test('clearing the history forgets what was watched and nothing else', () => {

@@ -6,12 +6,41 @@ import { useCatalogue } from '@/lib/cards'
 import type { Card } from '@/lib/film'
 import { namer, reason } from '@/lib/names'
 import { recommend } from '@/lib/recommend'
-import { act, unfinished, useSaved } from '@/lib/store'
+import { act, load, pack, unfinished, unpack, useSaved } from '@/lib/store'
 import { FilmCard } from './card'
 import { Close, Plus } from './icons'
 
 const TABS = [['for-you', 'For you'], ['continue', 'Continue'], ['later', 'Watch later'], ['liked', 'Liked'], ['lists', 'Lists'], ['history', 'History']] as const
 type Tab = (typeof TABS)[number][0]
+
+/** The library is only in this browser, so clearing the browser or changing computers would lose it. A file is the way to keep it. */
+function Keep() {
+  const [note, setNote] = useState('')
+  const copy = (): void => {
+    const url = URL.createObjectURL(new Blob([pack(load())], { type: 'application/json' }))
+    const a = Object.assign(document.createElement('a'), { href: url, download: `matinee-library-${new Date().toLocaleDateString('sv')}.json` })
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    setNote('The copy is in your downloads.')
+  }
+  const bring = async (file: File | undefined): Promise<void> => {
+    if (!file) return
+    const kept = file.size < 5_000_000 ? unpack(await file.text().catch(() => '')) : null
+    if (!kept) { setNote(`“${file.name}” is not a copy of a Matinee library. Nothing was changed.`); return }
+    act.restore(kept)
+    setNote('Done. What was in the copy has been added to what was here.')
+  }
+  return (
+    <section className="keep">
+      <div><h2>Keep a copy</h2><p>There is no account: all of this is in this browser and nowhere else. A copy is one small file that brings it back after the browser is cleared, or on another computer.</p></div>
+      <div className="keep-go">
+        <button type="button" className="btn small" onClick={copy}>Save a copy</button>
+        <label className="btn small"><input type="file" accept="application/json,.json" onChange={(e) => { void bring(e.target.files?.[0]); e.target.value = '' }} />Bring a copy back</label>
+      </div>
+      <p className="keep-note" role="status">{note}</p>
+    </section>
+  )
+}
 
 export function Library() {
   const params = useSearchParams()
@@ -73,6 +102,7 @@ export function Library() {
           ))}
         </div>
       )}
+      <Keep />
     </div>
   )
 }
