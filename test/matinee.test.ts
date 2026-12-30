@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
 import { browse, emptyQuery, fromParams, score, toParams, toggle, arrange } from '../lib/browse.ts'
+import { captionsAtStart, captionsOn } from '../lib/captions.ts'
 import { pairFor } from '../lib/double-bill.ts'
 import { clock, runtime, still, toCard, type Film, type Tree } from '../lib/film.ts'
 import { fill, read, valid } from '../lib/my-sources.ts'
@@ -119,6 +120,12 @@ test('clearing the history forgets what was watched and nothing else', () => {
   assert.deepEqual(before.history.map((h) => h.id), ['Q8', 'Q7'])
   act.forgetAll()
   assert.deepEqual(load(), { ...before, history: [] })
+})
+
+test('subtitles stay off once they are switched off, and switching them on always picks a language the film has', () => {
+  const both = [{ lang: 'de' }, { lang: 'en' }, { lang: 'fr' }]
+  assert.equal(captionsAtStart(both, 'fr', false), 'fr'); assert.equal(captionsAtStart(both, 'fr', true), ''); assert.equal(captionsAtStart(both, 'ja', false), ''); assert.equal(captionsAtStart(both, '', false), '')
+  assert.equal(captionsOn(both, 'fr'), 'fr'); assert.equal(captionsOn(both, 'ja'), 'en'); assert.equal(captionsOn([{ lang: 'de' }], 'fr'), 'de'); assert.equal(captionsOn([], 'fr'), '')
 })
 
 test('small helpers', () => {

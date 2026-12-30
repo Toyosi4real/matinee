@@ -1,5 +1,6 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { captionsAtStart, captionsOn } from '@/lib/captions'
 import { clock, still, type Film } from '@/lib/film'
 import { target, type Room } from '@/lib/room'
 import { Echoes } from './echoes'
@@ -8,11 +9,11 @@ import { Back10, Captions, Check, Full, Gear, Mini, Mute, Pause, Play, Skip10, S
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2]
 const PREFS = 'matinee-player'
-interface Prefs { volume: number; muted: boolean; quality: number; captions: string }
+interface Prefs { volume: number; muted: boolean; quality: number; captions: string; captionsOff: boolean }
 const prefs = (): Prefs => {
   let saved: Partial<Prefs> = {}
   try { saved = JSON.parse(localStorage.getItem(PREFS) ?? '{}') as Partial<Prefs> } catch { /* use defaults */ }
-  return { volume: typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1, muted: saved.muted === true, quality: Number(saved.quality) || 0, captions: typeof saved.captions === 'string' ? saved.captions : '' }
+  return { volume: typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1, muted: saved.muted === true, quality: Number(saved.quality) || 0, captions: typeof saved.captions === 'string' ? saved.captions : '', captionsOff: saved.captionsOff === true }
 }
 const keep = (change: Partial<Prefs>): void => { try { localStorage.setItem(PREFS, JSON.stringify({ ...prefs(), ...change })) } catch { /* private mode */ } }
 
@@ -60,7 +61,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
   useEffect(() => {
     const p = prefs()
     setVolume(p.volume); setMuted(p.muted); setQuality(pick(film, p.quality))
-    setCaptions(tracks.some((t) => t.lang === p.captions) ? p.captions : '')
+    setCaptions(captionsAtStart(tracks, p.captions, p.captionsOff))
     if (!roomRef.current) {
       const seen = load().history.find((h) => h.id === film.id)
       if (startAt !== undefined && startAt >= 0 && startAt < film.video.seconds) { pending.current = startAt; setTime(startAt) }
@@ -185,7 +186,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
       else if (k === 'arrowdown') setVolume((x) => { const n = Math.max(0, Math.round((x - 0.1) * 10) / 10); keep({ volume: n }); flash(`Volume ${Math.round(n * 100)}%`); return n })
       else if (k === 'm') setMuted((x) => { keep({ muted: !x }); flash(x ? 'Sound on' : 'Muted'); return !x })
       else if (k === 'f') full()
-      else if (k === 'c' && tracks.length) setCaptions((c) => { const n = c ? '' : prefs().captions || tracks.find((t) => t.lang === 'en')?.lang || tracks[0]!.lang; flash(n ? 'Subtitles on' : 'Subtitles off'); return n })
+      else if (k === 'c' && tracks.length) setCaptions((c) => { const n = c ? '' : captionsOn(tracks, prefs().captions); keep(n ? { captions: n, captionsOff: false } : { captionsOff: true }); flash(n ? 'Subtitles on' : 'Subtitles off'); return n })
       else if (/^[0-9]$/.test(k)) seek(((v.duration || length) * Number(k)) / 10)
       else if ((k === '>' || k === '<') && !roomRef.current) setSpeed((s) => { const n = SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, SPEEDS.indexOf(s) + (k === '>' ? 1 : -1)))]!; flash(`${n}×`); return n })
       else if (k === 'escape') { setMenu(''); return } else return
@@ -253,7 +254,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
               {menu === 'captions' && (
                 <div className="p-pop" role="menu">
                   <b>Subtitles</b>
-                  {[{ lang: '', label: 'Off' }, ...tracks].map((t) => <button type="button" role="menuitemradio" aria-checked={captions === t.lang} key={t.lang} onClick={() => { setCaptions(t.lang); if (t.lang) keep({ captions: t.lang }); setMenu('') }}>{t.label}{captions === t.lang && <Check width={16} height={16} />}</button>)}
+                  {[{ lang: '', label: 'Off' }, ...tracks].map((t) => <button type="button" role="menuitemradio" aria-checked={captions === t.lang} key={t.lang} onClick={() => { setCaptions(t.lang); keep(t.lang ? { captions: t.lang, captionsOff: false } : { captionsOff: true }); setMenu('') }}>{t.label}{captions === t.lang && <Check width={16} height={16} />}</button>)}
                 </div>
               )}
             </span>
