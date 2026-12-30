@@ -12,7 +12,6 @@ import { hasKey } from '@/tmdb/api/config'
 export const metadata: Metadata = { title: 'New films and series', description: 'New films and television, sorted into the same deep categories as the free films.' }
 type Params = { type?: string; genre?: string; branch?: string | string[]; from?: string; to?: string; language?: string; rating?: string; length?: string; sort?: string; page?: string }
 const LANGUAGES = { en: 'English', fr: 'French', es: 'Spanish', de: 'German', it: 'Italian', ja: 'Japanese', ko: 'Korean', zh: 'Chinese', hi: 'Hindi', pt: 'Portuguese', ru: 'Russian', yo: 'Yoruba', ar: 'Arabic', tr: 'Turkish', sv: 'Swedish', da: 'Danish' }
-X
 /** A choice, and whether it is the one in force: shown by colour, and said to a screen reader. */
 const chip = (on: boolean): { className: string; 'aria-current'?: 'true' } => (on ? { className: 'chip on', 'aria-current': 'true' } : { className: 'chip' })
 
