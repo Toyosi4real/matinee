@@ -96,6 +96,14 @@ test('what is saved stays for the visit when the browser will not store it', () 
   assert.deepEqual(load().later, ['Q5', 'Q3']); assert.deepEqual(load().liked, ['Q4', 'Q2']); assert.deepEqual(load().disliked, ['Q1'])
 })
 
+test('clearing the history forgets what was watched and nothing else', () => {
+  act.progress('Q7', 120, 3000); act.progress('Q8', 60, 3000)
+  const before = load()
+  assert.deepEqual(before.history.map((h) => h.id), ['Q8', 'Q7'])
+  act.forgetAll()
+  assert.deepEqual(load(), { ...before, history: [] })
+})
+
 test('small helpers', () => {
   assert.equal(runtime(45), '45 min'); assert.equal(runtime(120), '2 h'); assert.equal(runtime(92), '1 h 32 min')
   assert.equal(clock(75), '1:15'); assert.equal(clock(3725), '1:02:05')

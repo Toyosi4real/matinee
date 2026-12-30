@@ -49,6 +49,8 @@ export const act = {
   later: (id: string) => save((s) => ({ later: flip(s.later, id) })),
   progress: (id: string, seconds: number, length: number) => save((s) => ({ history: [{ id, at: Date.now(), seconds, length }, ...s.history.filter((h) => h.id !== id)].slice(0, 400) })),
   forget: (id: string) => save((s) => ({ history: s.history.filter((h) => h.id !== id) })),
+  /** Empties the watch history. Likes, lists and watch later are not history and stay. */
+  forgetAll: () => save(() => ({ history: [] })),
   newList: (name: string, film?: string) => save((s) => ({ lists: [...s.lists, { id: crypto.randomUUID(), name: name.trim().slice(0, 60) || 'My list', films: film ? [film] : [] }] })),
   inList: (list: string, film: string) => save((s) => ({ lists: s.lists.map((l) => (l.id === list ? { ...l, films: flip(l.films, film) } : l)) })),
   dropList: (list: string) => save((s) => ({ lists: s.lists.filter((l) => l.id !== list) })),

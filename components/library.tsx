@@ -33,6 +33,7 @@ export function Library() {
     <div className="grid">{films.map((f) => <div key={f.id} className="removable"><FilmCard film={f} genre={genre(f)} />{remove && <button type="button" aria-label={`Remove ${f.title}`} onClick={() => remove(f.id)}><Close width={14} height={14} /></button>}</div>)}</div>
   )
   const started = unfinished(saved)
+  const watched = find(saved.history.map((h) => h.id))
   return (
     <div className="wrap library">
       <header className="page-head">
@@ -46,7 +47,17 @@ export function Library() {
         : <div className="grid">{started.map((h) => { const f = data.byId.get(h.id); return f && <div key={f.id} className="removable"><FilmCard film={f} progress={h.seconds / h.length} genre={`${Math.max(1, Math.round((h.length - h.seconds) / 60))} min left`} /><button type="button" aria-label={`Remove ${f.title}`} onClick={() => act.forget(f.id)}><Close width={14} height={14} /></button></div> })}</div>)}
       {tab === 'later' && grid(find(saved.later), 'Press “Watch later” on any film to keep it here.', act.later)}
       {tab === 'liked' && grid(find(saved.liked), 'Films you like collect here, and shape what is suggested to you.', act.like)}
-      {tab === 'history' && grid(find(saved.history.map((h) => h.id)), 'Everything you watch is listed here, newest first.', act.forget)}
+      {tab === 'history' && (
+        <>
+          {saved.history.length > 0 && (
+            <header className="row-head flat">
+              <div><p>{watched.length} {watched.length === 1 ? 'film' : 'films'}, newest first. Suggestions and “Continue” are drawn from these.</p></div>
+              <button type="button" className="btn small" onClick={() => { if (sure === 'history') { act.forgetAll(); setSure('') } else setSure('history') }} onBlur={() => setSure('')}>{sure === 'history' ? 'Press again to clear it' : 'Clear history'}</button>
+            </header>
+          )}
+          {grid(watched, 'Everything you watch is listed here, newest first.', act.forget)}
+        </>
+      )}
       {tab === 'lists' && (
         <div className="lists">
           <form className="list-new" onSubmit={(e) => { e.preventDefault(); if (fresh.trim()) { act.newList(fresh); setFresh('') } }}>
