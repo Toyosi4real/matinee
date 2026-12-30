@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { calm } from '@/lib/motion'
 import { image, type Title } from '@/lib/titles'
 import { Close, Play } from './icons'
 
@@ -13,7 +14,7 @@ export function NewHero({ features }: { features: NewFeature[] }) {
   const [playing, setPlaying] = useState(false)
   const { title, trailer, genres } = features[at]!
   useEffect(() => {
-    if (hold || playing) return
+    if (hold || playing || calm()) return
     const next = setTimeout(() => setAt((n) => (n + 1) % features.length), 9000)
     return () => clearTimeout(next)
   }, [at, hold, playing, features.length])

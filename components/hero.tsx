@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { COMMONS, moment, runtime, type Card } from '@/lib/film'
+import { calm } from '@/lib/motion'
 import { Play, Mute, Sound } from './icons'
 import { Still } from './still'
 
@@ -18,13 +19,13 @@ export function Hero({ features }: { features: Feature[] }) {
 
   useEffect(() => {
     setMoving(false)
-    if (hold) return
+    if (hold || calm()) return
     const next = setTimeout(() => setAt((n) => (n + 1) % features.length), 16000)
     return () => clearTimeout(next)
   }, [at, hold, features.length])
   // A glimpse of the film itself, on screens wide enough to enjoy it and for people who have not asked for less motion.
   const [able, setAble] = useState(false)
-  useEffect(() => { setAble(innerWidth > 760 && !matchMedia('(prefers-reduced-motion: reduce)').matches) }, [])
+  useEffect(() => { setAble(innerWidth > 760 && !calm()) }, [])
   const glimpse = able && film.clip
 
   return (

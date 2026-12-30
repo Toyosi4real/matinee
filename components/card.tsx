@@ -2,12 +2,13 @@
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { COMMONS, moment, runtime, type Card } from '@/lib/film'
+import { calm } from '@/lib/motion'
 import { Still } from './still'
 
 export function FilmCard({ film, genre, why, progress, wide }: { film: Card; genre?: string; why?: string; progress?: number; wide?: boolean }) {
   const [preview, setPreview] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const enter = (): void => { if (film.clip && matchMedia('(hover: hover)').matches) timer.current = setTimeout(() => setPreview(true), 650) }
+  const enter = (): void => { if (film.clip && matchMedia('(hover: hover)').matches && !calm()) timer.current = setTimeout(() => setPreview(true), 650) }
   const leave = (): void => { clearTimeout(timer.current); setPreview(false) }
   return (
     <Link href={`/film/${film.id}`} className={`card${wide ? ' wide' : ''}`} onPointerEnter={enter} onPointerLeave={leave} prefetch={false}>
