@@ -17,7 +17,9 @@ export function RoomView({ code }: { code: string }) {
   const [text, setText] = useState('')
   const [copied, setCopied] = useState<'' | 'yes' | 'no'>('')
   const room = useRoom(code, film ? name : null)
-  const end = useRef<HTMLDivElement>(null)
+  const talk = useRef<HTMLDivElement>(null)
+  // Whether the newest message is in view. Somebody reading back must not be pulled down by the next one.
+  const low = useRef(true)
 
   useEffect(() => { setDraft((d) => d || saved.name) }, [saved.name])
   useEffect(() => {
@@ -29,7 +31,9 @@ export function RoomView({ code }: { code: string }) {
       .then((f) => live && setFilm(f), (e: Error) => live && setProblem(e instanceof TypeError ? 'The room could not be reached. Check that the app was started with npm start.' : e.message))
     return () => { live = false }
   }, [code])
-  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [room.chat.length])
+  // Only the chat scrolls. Scrolling the message into view would move the whole page away from the film on a phone, where the chat is below it.
+  const newest = room.chat.at(-1)
+  useEffect(() => { const el = talk.current; if (el && low.current) el.scrollTop = el.scrollHeight }, [newest])
 
   if (problem || room.status === 'gone' || room.status === 'full') {
     return <div className="empty wrap"><h1 className="display">{room.status === 'full' ? 'This room is full' : 'No room here'}</h1><p>{room.status === 'full' ? 'A room holds twelve people.' : room.status === 'gone' ? 'This room has closed.' : problem}</p><Link href="/browse" className="btn main">Find a film</Link></div>
@@ -71,12 +75,11 @@ export function RoomView({ code }: { code: string }) {
         <ul className="room-people" aria-label="People in this room">
           {room.people.map((p) => <li key={p.id}><i className={p.ready ? 'ok' : ''} />{p.name}{p.id === room.you && <small>you</small>}{!p.ready && <small>loading</small>}</li>)}
         </ul>
-        <div className="room-chat" aria-live="polite">
+        <div className="room-chat" aria-live="polite" ref={talk} onScroll={(e) => { const el = e.currentTarget; low.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60 }}>
           {room.chat.length === 0 && <p className="muted">Say hello, or react with the buttons under the film. Reactions are remembered, without names, and play again for whoever watches this film next.</p>}
           {room.chat.map((c, i) => <p key={i}><b>{c.name}</b><time>{clock(c.film)}</time><span>{c.text}</span></p>)}
-          <div ref={end} />
         </div>
-        <form className="room-say" onSubmit={(e) => { e.preventDefault(); if (text.trim() && room.status === 'open') { room.say(text); setText('') } }}>
+        <form className="room-say" onSubmit={(e) => { e.preventDefault(); if (text.trim() && room.status === 'open') { low.current = true; room.say(text); setText('') } }}>
           <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="Message the room" aria-label="Message the room" />
           <button type="submit" className="btn small main icon" aria-label="Send" disabled={!text.trim() || room.status !== 'open'}><Send width={18} height={18} /></button>
         </form>
