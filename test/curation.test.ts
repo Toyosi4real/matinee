@@ -73,6 +73,16 @@ test('the file is written whole, read again when it changes, and survives being 
   assert.equal(curationProblem(), ''); assert.deepEqual(curation().pins, [third])
   assert.equal(fs.readdirSync(dir).filter((n) => n.startsWith('curation.unreadable-')).length, 1)
 
+  // A file that is there but will not open says so too, and is never written over: the decisions in it are still good.
+  const whole = fs.readFileSync(file, 'utf8')
+  if (process.platform !== 'win32' && process.getuid?.() !== 0) {
+    fs.writeFileSync(file, `${whole}\n`); fs.chmodSync(file, 0o000)
+    assert.deepEqual(curation(), empty()); assert.match(curationProblem(), /may not open it/)
+    assert.throws(() => saveCuration(must(curation(), { do: 'pin', id: first })), /cannot be opened/)
+    fs.chmodSync(file, 0o600)
+    assert.equal(curationProblem(), ''); assert.deepEqual(curation().pins, [third])
+  }
+
   // A write that cannot finish leaves the old file exactly as it was.
   const kept = fs.readFileSync(file, 'utf8')
   assert.throws(() => writeWhole(path.join(file, 'below-a-file.json'), 'x'))
