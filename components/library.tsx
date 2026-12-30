@@ -10,7 +10,7 @@ import { act, load, pack, unfinished, unpack, useSaved } from '@/lib/store'
 import { FilmCard } from './card'
 import { Close, Plus } from './icons'
 
-const TABS = [['for-you', 'For you'], ['continue', 'Continue'], ['later', 'Watch later'], ['liked', 'Liked'], ['lists', 'Lists'], ['history', 'History']] as const
+const TABS = [['for-you', 'For you'], ['continue', 'Continue'], ['later', 'Watch later'], ['liked', 'Liked'], ['lists', 'Lists'], ['history', 'History'], ['not', 'Not for me']] as const
 type Tab = (typeof TABS)[number][0]
 
 /** The library is only in this browser, so clearing the browser or changing computers would lose it. A file is the way to keep it. */
@@ -91,6 +91,7 @@ export function Library() {
         : <div className="grid">{started.map((h) => { const f = data.byId.get(h.id); return f && <div key={f.id} className="removable"><FilmCard film={f} progress={h.seconds / h.length} genre={`${Math.max(1, Math.round((h.length - h.seconds) / 60))} min left`} /><button type="button" aria-label={`Remove ${f.title}`} onClick={() => act.forget(f.id)}><Close width={14} height={14} /></button></div> })}</div>)}
       {tab === 'later' && grid(find(saved.later), 'Press “Watch later” on any film to keep it here.', act.later)}
       {tab === 'liked' && grid(find(saved.liked), 'Films you like collect here, and shape what is suggested to you.', act.like)}
+      {tab === 'not' && grid(find(saved.disliked), 'Films you mark “Not for me” are kept here. They are left out of your suggestions and of Tonight until you take them off this list.', act.dislike)}
       {tab === 'history' && (
         <>
           {saved.history.length > 0 && (
