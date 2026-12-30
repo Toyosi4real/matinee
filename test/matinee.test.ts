@@ -51,6 +51,12 @@ test('a search finds a film by title, with or without accents, and a link keeps 
   const nosferatu = cards.find((f) => f.title === 'Nosferatu')!
   assert.ok(score(nosferatu, 'nosferatu') > 0 && score(nosferatu, 'NOSFÉRATU') > 0)
   assert.equal(score(nosferatu, 'zzzz qqqq'), 0)
+  // An apostrophe may be typed, left out or swallowed, and letters such as ø and ł are found by the ones on every keyboard.
+  const called = (title: string, director = ''): (typeof cards)[number] => ({ ...nosferatu, title, directors: director ? [director] : [], cast: [] })
+  for (const q of ["the devil's needle", 'the devils needle', 'devil s needle', 'devils']) assert.ok(score(called("The Devil's Needle"), q) > 0, q)
+  assert.ok(score(called("The Devil's Needle"), 'the devils needle') > 1000)
+  for (const q of ["l'arroseur arrose", 'larroseur', 'arroseur']) assert.ok(score(called('L’Arroseur arrosé'), q) > 0, q)
+  assert.ok(score(called('Kærlighed', 'Jørgen Łukasz'), 'kaerlighed jorgen lukasz') > 0)
   // Nothing typed leaves the whole list; typing only punctuation asks for something no film has.
   assert.equal(browse(cards, { ...emptyQuery(), text: '  ' }).total, cards.length); assert.equal(browse(cards, { ...emptyQuery(), text: '?!' }).total, 0)
   const q = { ...toggle(toggle(emptyQuery(), 'genre', 'comedy'), 'decade', '1920'), text: 'keaton', sort: 'oldest' as const, arrange: 'decade' as const }

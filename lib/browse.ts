@@ -48,17 +48,23 @@ const holds = (film: Card, group: Group, picked: string[]): boolean => {
   return group === 'kind' ? picked.every((p) => own.includes(p)) : picked.some((p) => own.includes(p))
 }
 
-export const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+/** Letters that are not a plain letter with a mark on it, so taking the marks off leaves them as they are. */
+const LETTERS: Record<string, string> = { ø: 'o', æ: 'ae', œ: 'oe', ß: 'ss', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i' }
+export const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[øæœßłđðþı]/g, (c) => LETTERS[c]!).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+/** The same with apostrophes closed up, for people who type "devils needle" or "obrien". */
+const closed = (s: string): string => fold(s.replace(/['’ʼ`]/g, ''))
 
 /** How well a film answers a search. 0 means not at all. Every word has to be found somewhere. No search at all suits every film; one of punctuation only suits none. */
 export function score(film: Card, text: string): number {
   const wanted = fold(text)
   if (!wanted) return text.trim() ? 0 : 1
-  const title = fold(film.title)
-  if (title === wanted) return 1000 + film.fame
-  const people = fold([...film.directors, ...film.cast].join(' '))
+  const names = [fold(film.title), closed(film.title)]
+  if (names.includes(wanted)) return 1000 + film.fame
+  const title = names.join(' ')
+  const credits = [...film.directors, ...film.cast].join(' ')
+  const people = `${fold(credits)} ${closed(credits)}`
   const rest = fold([...film.genres, ...film.branches, ...film.countries, ...film.studios, String(film.year), film.silent ? 'silent' : '', `${decade(film.year)}s`].join(' '))
-  let total = title.startsWith(wanted) ? 300 : title.includes(wanted) ? 150 : people.includes(wanted) ? 120 : 0
+  let total = names.some((n) => n.startsWith(wanted)) ? 300 : title.includes(wanted) ? 150 : people.includes(wanted) ? 120 : 0
   for (const word of wanted.split(' ')) {
     const at = (where: string): number => (where.startsWith(word) || where.includes(` ${word}`) ? 1 : 0)
     const best = Math.max(at(title) * 40, at(people) * 25, at(rest) * 10)
