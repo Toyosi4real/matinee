@@ -9,7 +9,7 @@ import { fill, read, valid } from '../lib/my-sources.ts'
 import { namer, reason } from '../lib/names.ts'
 import { lines } from '../lib/poster.ts'
 import { alike, recommend } from '../lib/recommend.ts'
-import { follow, target } from '../lib/room.ts'
+import { codeIn, follow, target } from '../lib/room.ts'
 import { findScenes, marked, plain, type Script } from '../lib/scenes.ts'
 import { isOurStill, stillUrl } from '../lib/still.ts'
 import { didYouMean, distance } from '../lib/spelling.ts'
@@ -162,6 +162,11 @@ test('a room clock: everyone works out the same moment', () => {
   assert.equal(target(s, 500, 11_500), 42) // a clock half a second behind the server
   assert.equal(target({ ...s, playing: false }, 0, 99_000), 40)
   assert.equal(target(s, 0, 5_000), 40) // never before the moment it was started from
+})
+
+test('a room code is read however it was typed or pasted', () => {
+  for (const text of ['ABC234', ' abc234 ', 'abc 234', 'ABC-234', 'http://localhost:4800/room/abc234', 'localhost:4800/room/ABC234?x=1']) assert.equal(codeIn(text), 'ABC234', text)
+  for (const text of ['', 'ABC23', 'ABC2345', 'ABC23!', 'http://localhost:4800/film/Q1', 'https://example.com']) assert.equal(codeIn(text), null, text)
 })
 
 test('a room does not start the film again when it has ended', () => {

@@ -2,6 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export const ROOMS = process.env.NEXT_PUBLIC_ROOMS ?? ''
+/** A room code out of whatever was typed or pasted: "abc 234", "ABC-234", or the whole invite link. Null when there is none in it. */
+export function codeIn(text: string): string | null {
+  const code = (/\/room\/([^/?#\s]+)/i.exec(text)?.[1] ?? text).replace(/[\s-]+/g, '').toUpperCase()
+  return /^[A-Z0-9]{6}$/.test(code) ? code : null
+}
 export interface RoomState { film: string; playing: boolean; position: number; at: number; by: string; holding: boolean }
 export interface Person { id: number; name: string; ready: boolean }
 export interface ChatLine { name: string; text: string; film: number; at: number }

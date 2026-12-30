@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { score } from '@/lib/browse'
 import { loadCatalogue, type Catalogue } from '@/lib/cards'
+import { ROOMS } from '@/lib/room'
 import { Close, Grid, Home, Mic, Moon, Reel, Search, Shelf, Star, Sun } from './icons'
 import { Still } from './still'
 
@@ -129,6 +130,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {!bare && (
         <footer className="foot">
           <p><b>Every film here is free to show.</b> The films are hosted by <a href="https://commons.wikimedia.org" rel="noreferrer">Wikimedia Commons</a>, which checks the copyright of each one. Film facts come from <a href="https://www.wikidata.org" rel="noreferrer">Wikidata</a> and summaries from <a href="https://en.wikipedia.org" rel="noreferrer">Wikipedia</a> (CC BY-SA 4.0).</p>
+          {ROOMS && <p>Were you given a room code? <Link href="/room">Join a room</Link> and watch together.</p>}
           <p>Information about new films and television is supplied by <a href="https://www.themoviedb.org" rel="noreferrer">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
         </footer>
       )}

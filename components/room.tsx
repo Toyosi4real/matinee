@@ -6,6 +6,7 @@ import { ROOMS, useRoom } from '@/lib/room'
 import { act, useSaved } from '@/lib/store'
 import { Check, Send } from './icons'
 import { ReactionBar } from './echoes'
+import { JoinRoom } from './join-room'
 import { Player } from './player'
 
 export function RoomView({ code }: { code: string }) {
@@ -36,7 +37,7 @@ export function RoomView({ code }: { code: string }) {
   useEffect(() => { const el = talk.current; if (el && low.current) el.scrollTop = el.scrollHeight }, [newest])
 
   if (problem || room.status === 'gone' || room.status === 'full') {
-    return <div className="empty wrap"><h1 className="display">{room.status === 'full' ? 'This room is full' : 'No room here'}</h1><p>{room.status === 'full' ? 'A room holds twelve people.' : room.status === 'gone' ? 'This room has closed.' : problem}</p><Link href="/browse" className="btn main">Find a film</Link></div>
+    return <div className="empty wrap"><h1 className="display">{room.status === 'full' ? 'This room is full' : 'No room here'}</h1><p>{room.status === 'full' ? 'A room holds twelve people.' : room.status === 'gone' ? 'This room has closed.' : problem}</p>{ROOMS && room.status !== 'full' && <JoinRoom key={code} />}<Link href="/browse" className="btn">Find a film</Link></div>
   }
   if (!film) return <div className="empty wrap" role="status"><p className="muted">Finding the room…</p></div>
   if (!name) {
