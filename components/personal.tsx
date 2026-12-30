@@ -12,7 +12,8 @@ export function Personal() {
   const saved = useSaved()
   const started = unfinished(saved)
   const any = started.length > 0 || saved.liked.length > 0 || saved.history.length > 0 || saved.later.length > 0
-  const { data } = useCatalogue()
+  // The home page itself is complete without the catalogue, so a first visit does not download it.
+  const { data } = useCatalogue(any)
   const picks = useMemo(() => (data ? recommend(data.films, { liked: saved.liked, disliked: saved.disliked, watched: saved.history.map((h) => h.id) }, reason(data.tree), 14) : []), [data, saved.liked, saved.disliked, saved.history])
   if (!any || !data) return null
   const name = namer(data.tree)
