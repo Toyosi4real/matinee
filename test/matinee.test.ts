@@ -3,14 +3,14 @@ import fs from 'node:fs'
 import { test } from 'node:test'
 import { browse, emptyQuery, fromParams, score, toParams, toggle, arrange } from '../lib/browse.ts'
 import { pairFor } from '../lib/double-bill.ts'
-import { clock, runtime, toCard, type Film, type Tree } from '../lib/film.ts'
+import { clock, runtime, still, toCard, type Film, type Tree } from '../lib/film.ts'
 import { fill, read, valid } from '../lib/my-sources.ts'
 import { namer, reason } from '../lib/names.ts'
 import { lines } from '../lib/poster.ts'
 import { alike, recommend } from '../lib/recommend.ts'
 import { target } from '../lib/room.ts'
 import { findScenes, marked, plain, type Script } from '../lib/scenes.ts'
-import { stillUrl } from '../lib/still.ts'
+import { isOurStill, stillUrl } from '../lib/still.ts'
 import { act, load, parse, unfinished } from '../lib/store.ts'
 
 const films = JSON.parse(fs.readFileSync(new URL('../data/films.json', import.meta.url), 'utf8')) as Film[]
@@ -103,6 +103,14 @@ test('small helpers', () => {
   const long = lines('The Dover Boys at Pimento University or The Rivals of Roquefort Hall')
   assert.equal(long.length, 6); assert.equal(long.at(-1), 'Roquefort…') // cut short, and it says so
   assert.equal(stillUrl('A b.webm', 12, 500), 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/A_b.webm/500px-seek%3D12-A_b.webm.jpg')
+})
+
+test('only the one frame of a film that the site shows can be asked for', () => {
+  const film = films[0]!
+  const frame = Number(new URLSearchParams(still({ id: film.id, seconds: film.video.seconds }).split('?')[1]).get('t'))
+  for (const width of [330, 500, 960, 1280]) assert.ok(isOurStill(film.video.seconds, frame, width), String(width))
+  // Any other second, a width of its own or a number that is not one would each be a new picture to fetch and keep.
+  for (const [second, width] of [[frame + 1, 500], [0, 500], [frame, 501], [frame, 5000], [NaN, 500], [frame + 0.5, 500], [-frame, 500]] as const) assert.equal(isOurStill(film.video.seconds, second, width), false, `${second} ${width}`)
 })
 
 test('stored values are shown in words, and a reason reads as a sentence', () => {

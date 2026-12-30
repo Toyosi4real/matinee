@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { moment } from './film.ts'
 
 export const WIDTHS = [330, 500, 960, 1280]
 
@@ -11,3 +12,10 @@ export function stillUrl(file: string, seconds: number, width: number): string {
   const last = Buffer.byteLength(name) > 160 ? 'thumbnail.jpg' : `${safe}.jpg`
   return `https://upload.wikimedia.org/wikipedia/commons/thumb/${hash[0]}/${hash.slice(0, 2)}/${safe}/${width}px-seek%3D${seconds}-${last}`
 }
+
+/**
+ * Whether a still is one the site shows. Every card, poster and player uses the same frame of a film, so that frame in the
+ * four widths is all that is ever fetched and kept. Without this, anybody could ask for every second of every film and
+ * fill the disk a frame at a time, with Wikimedia paying for each one.
+ */
+export const isOurStill = (seconds: number, second: number, width: number): boolean => WIDTHS.includes(width) && second === moment(seconds)

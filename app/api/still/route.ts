@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { catalogue } from '@/lib/catalogue'
-import { stillUrl, WIDTHS } from '@/lib/still'
+import { isOurStill, stillUrl, WIDTHS } from '@/lib/still'
 
 /**
  * Stills come from Wikimedia, which needs a second or two to make one the first time and limits how fast they may be asked for.
@@ -45,8 +45,8 @@ export async function GET(request: Request): Promise<Response> {
   const p = new URL(request.url).searchParams
   const film = catalogue().filmById.get(p.get('film') ?? '')
   const width = Number(p.get('w'))
-  const second = Math.trunc(Number(p.get('t')))
-  if (!film || !WIDTHS.includes(width) || !(second >= 0 && second <= film.video.seconds)) return new Response('No such still', { status: 404 })
+  const second = Number(p.get('t'))
+  if (!film || !isOurStill(film.video.seconds, second, width)) return new Response('No such still', { status: 404 })
   const name = (w: number): string => `${film.id}-${second}-${w}.jpg`
   const exact = (await read(path.join(SHIPPED, name(width)))) ?? (await read(path.join(CACHE, name(width))))
   if (exact) return new Response(new Uint8Array(exact), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } })
