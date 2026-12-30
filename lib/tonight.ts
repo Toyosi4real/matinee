@@ -277,31 +277,40 @@ const clockOf = (text: string): number | null => {
   return h > 23 || min > 59 ? null : h * 60 + min
 }
 
+/** Minutes from one minute of the day to the next time the clock shows another. */
+export const minutesTo = (until: number, now: number): number => (((until - now) % 1440) + 1440) % 1440
+
 /**
  * Reads what somebody types for the time they have: "2h30", "2 h 30 min", "1.5 hours", "150 min", "90", "2:30",
  * or an hour to be done by: "until 23:15", "by 11pm", "till midnight". `now` is the minute of the day the night starts.
  * A bare number up to 8 is hours, and "2:30" is a length; "21:30" can only be a time of day.
+ * An hour from 1 to 12 with no "am" or "pm" is read as written unless that is further off than a night can be long and the
+ * other half of the day is not: "by 11", said at nine in the evening, is eleven tonight.
  */
 export function parseTime(text: string, now: number): { minutes: number; until: number | null } | null {
   const s = text.trim().toLowerCase().replace(/\s+/g, ' ').replace(/a\.m\.?/, 'am').replace(/p\.m\.?/, 'pm')
   const length = (minutes: number): { minutes: number; until: null } | null => (Number.isFinite(minutes) && minutes >= SHORTEST_NIGHT ? { minutes: Math.min(LONGEST_NIGHT, Math.round(minutes)), until: null } : null)
-  const by = (until: number | null): { minutes: number; until: number } | null => {
+  const away = (until: number): number => minutesTo(until, now)
+  const by = (text: string): { minutes: number; until: number } | null => {
+    let until = clockOf(text)
     if (until === null) return null
-    const minutes = (((until - now) % 1440) + 1440) % 1440
+    const other = (until + 720) % 1440
+    if (/^(?:[1-9]|1[0-2])(?:[:.h]\d{2})?$/.test(text) && away(until) > LONGEST_NIGHT && away(other) >= SHORTEST_NIGHT && away(other) <= LONGEST_NIGHT) until = other
+    const minutes = away(until)
     return minutes >= SHORTEST_NIGHT ? { minutes: Math.min(LONGEST_NIGHT, minutes), until } : null
   }
   const named = /^(?:until|till|til|by|before|ends? (?:at|by)|done by) (.+)$/.exec(s)
-  if (named) return by(clockOf(named[1]!))
-  if (/(am|pm|midnight|noon)$/.test(s)) return by(clockOf(s))
+  if (named) return by(named[1]!)
+  if (/(am|pm|midnight|noon)$/.test(s)) return by(s)
   // "21h30" and "21.30" are how much of Europe writes a time of day.
-  if (/^(9|1\d|2[0-3])[h.]\d{2}$/.test(s)) return by(clockOf(s))
+  if (/^(9|1\d|2[0-3])[h.]\d{2}$/.test(s)) return by(s)
   const num = (v: string): number => Number(v.replace(',', '.'))
   let m = /^(\d+(?:[.,]\d+)?) ?(?:h|hr|hrs|hour|hours)(?: ?(?:and )?(\d{1,2}) ?(?:m|min|mins|minute|minutes)?)?$/.exec(s)
   if (m) return length(num(m[1]!) * 60 + Number(m[2] ?? 0))
   m = /^(\d+) ?(?:m|min|mins|minute|minutes)$/.exec(s)
   if (m) return length(Number(m[1]))
   m = /^(\d{1,2}):(\d{2})$/.exec(s)
-  if (m) return Number(m[1]) <= 8 && Number(m[2]) < 60 ? length(Number(m[1]) * 60 + Number(m[2])) : by(clockOf(s))
+  if (m) return Number(m[1]) <= 8 && Number(m[2]) < 60 ? length(Number(m[1]) * 60 + Number(m[2])) : by(s)
   m = /^\d+(?:[.,]\d+)?$/.exec(s)
   if (m) return length(num(s) <= 8 ? num(s) * 60 : num(s))
   return null

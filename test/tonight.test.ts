@@ -168,7 +168,10 @@ test('tonight: the time can be typed as a length or as an hour to be done by', (
   const now = 20 * 60 + 45
   const length = (text: string): number | undefined => { const r = parseTime(text, now); return r?.until === null ? r.minutes : undefined }
   for (const [text, minutes] of [['2h30', 150], ['2 h 30', 150], ['2 h 30 min', 150], ['2h 30m', 150], ['2 hours and 15 minutes', 135], ['1 hour 1 minute', 61], ['2 hours and 1 minute', 121], ['1.5h', 90], ['1,5 hours', 90], ['3 hrs', 180], ['150 min', 150], ['95m', 95], ['90', 90], ['2', 120], ['2:30', 150], ['  1 hour ', 60], ['12 hours', 480]] as const) assert.equal(length(text), minutes, text)
-  for (const [text, until, minutes] of [['until 23:15', 1395, 150], ['till 23.15', 1395, 150], ['by 11pm', 1380, 135], ['11:30 pm', 1410, 165], ['until midnight', 0, 195], ['until 1am', 60, 255], ['23:15', 1395, 150], ['21h30', 1290, 45], ['by 1 a.m.', 60, 255], ['until 9', 540, 480]] as const) assert.deepEqual(parseTime(text, now), { minutes, until }, text)
+  for (const [text, until, minutes] of [['until 23:15', 1395, 150], ['till 23.15', 1395, 150], ['by 11pm', 1380, 135], ['11:30 pm', 1410, 165], ['until midnight', 0, 195], ['until 1am', 60, 255], ['23:15', 1395, 150], ['21h30', 1290, 45], ['by 1 a.m.', 60, 255], ['until 09:00', 540, 480]] as const) assert.deepEqual(parseTime(text, now), { minutes, until }, text)
+  // An hour with no am or pm, said at a quarter to nine in the evening, is tonight's when the morning's is out of reach.
+  for (const [text, until, minutes] of [['by 11', 1380, 135], ['until 11:30', 1410, 165], ['11:30', 1410, 165], ['until 12', 0, 195], ['till 9', 1260, 15], ['until 2', 120, 315], ['until 8', 480, 480], ['by 11am', 660, 480]] as const) assert.deepEqual(parseTime(text, now), { minutes, until }, text)
+  assert.deepEqual(parseTime('until 11', 9 * 60), { minutes: 120, until: 660 }, 'in the morning, eleven is this morning')
   for (const bad of ['', 'soon', '5 min', 'until 25:00', 'until 20:50', '13pm', '2:75', '-3', 'until']) assert.equal(parseTime(bad, now), null, bad)
 })
 

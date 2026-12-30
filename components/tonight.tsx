@@ -7,7 +7,7 @@ import { clock, decade, runtime, type Film } from '@/lib/film'
 import { namer } from '@/lib/names'
 import { ROOMS } from '@/lib/room'
 import { useSaved } from '@/lib/store'
-import { FEATURE, GAPS, LONGEST_NIGHT, SHORTEST_NIGHT, SILENT, emptyBrief, fromParams, parseTime, plan, programme, swap, toParams, type Brief, type Choice, type Night, type Programme, type Slot } from '@/lib/tonight'
+import { FEATURE, GAPS, LONGEST_NIGHT, SHORTEST_NIGHT, SILENT, emptyBrief, fromParams, minutesTo, parseTime, plan, programme, swap, toParams, type Brief, type Choice, type Night, type Programme, type Slot } from '@/lib/tonight'
 import { Check, Close, Dice, Lock, People, Play, Right, Send, Swap } from './icons'
 import { Player } from './player'
 import { Still } from './still'
@@ -230,8 +230,9 @@ export function Tonight() {
   // Moving the start keeps the hour to be done by, when there is one, and changes the time there is.
   const startAt = (at: number | null): void => {
     const from = at ?? (now ? minuteOf(now) : 0)
-    const until = night.until === null ? null : parseTime(`until ${two(Math.floor(night.until / 60))}:${two(night.until % 60)}`, from)
-    change(until ? { minutes: until.minutes } : {}, { at, until: until ? night.until : null })
+    const left = night.until === null ? null : minutesTo(night.until, from)
+    const fits = left !== null && left >= SHORTEST_NIGHT
+    change(fits ? { minutes: Math.min(LONGEST_NIGHT, left) } : {}, { at, until: fits ? night.until : null })
   }
   const together = async (): Promise<void> => {
     setBusy(true)
@@ -254,7 +255,7 @@ export function Tonight() {
   const { brief } = night
   const budget = brief.minutes * 60
   const wishes = [...Object.values(brief.want), ...Object.values(brief.avoid)].reduce((n, l) => n + l.length, 0)
-  const left = night.until !== null && night.at === null && now ? (((night.until - minuteOf(now)) % 1440) + 1440) % 1440 : null
+  const left = night.until !== null && night.at === null && now ? minutesTo(night.until, minuteOf(now)) : null
   const behind = left !== null && left < brief.minutes && left * 60 < shown.total
   const suits = brief.mood ? shown.slots.filter((s) => s.film.moods.includes(brief.mood)).length : 0
   const mine = shown.slots.filter((s) => known.includes(s.film.id)).length
