@@ -5,10 +5,13 @@ import { clock } from '@/lib/film'
 import { marked, type Scene } from '@/lib/scenes'
 import { Play, Search } from './icons'
 
+/** Said when a moment is picked. The address does not change when the same one is picked twice, so a player that is already open listens for this. */
+export const MOMENT = 'matinee:moment'
+
 /** One moment of a film: what is said, and a way straight to it. */
 export function SceneLine({ scene, title, q = '' }: { scene: Scene; title?: string; q?: string }) {
   return (
-    <Link href={`/film/${scene.film}?t=${scene.seconds}&play=1`} className="scene">
+    <Link href={`/film/${scene.film}?t=${scene.seconds}&play=1`} className="scene" onClick={() => dispatchEvent(new CustomEvent(MOMENT, { detail: { film: scene.film, seconds: scene.seconds } }))}>
       <span className="scene-go"><Play width={16} height={16} /><time>{clock(scene.seconds)}</time></span>
       <span className="scene-said">{scene.before && <small>{scene.before}</small>}<q>{marked(scene.text, q).map((p, i) => (p.hit ? <mark key={i}>{p.text}</mark> : p.text))}</q>{scene.after && <small>{scene.after}</small>}</span>
       {title && <b>{title}</b>}

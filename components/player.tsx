@@ -4,6 +4,7 @@ import { captionsAtStart, captionsOn } from '@/lib/captions'
 import { clock, still, type Film } from '@/lib/film'
 import { follow, type Room } from '@/lib/room'
 import { Echoes } from './echoes'
+import { MOMENT } from './scenes'
 import { act, load } from '@/lib/store'
 import { Back10, Captions, Check, Full, Gear, Mini, Mute, Pause, Play, Skip10, Sound } from './icons'
 
@@ -69,13 +70,26 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
     }
   }, [film, tracks, startAt])
 
-  // A moment picked from the scene search, while this film is already open.
+  // The address names another moment while this film is already open, for example with the back button.
   useEffect(() => {
     const v = video.current
     if (!v || startAt === undefined || roomRef.current || v.readyState === 0 || Math.abs(v.currentTime - startAt) < 1) return
     v.currentTime = startAt
     v.play().catch(() => undefined)
   }, [startAt])
+
+  // A moment picked from the scene search. The same one can be picked again after moving on, and then the address stays as it is.
+  useEffect(() => {
+    const go = (e: Event): void => {
+      const { film: id, seconds } = (e as CustomEvent<{ film: string; seconds: number }>).detail
+      const v = video.current
+      if (!v || id !== film.id || roomRef.current || v.readyState === 0) return
+      v.currentTime = seconds
+      v.play().catch(() => undefined)
+    }
+    addEventListener(MOMENT, go)
+    return () => removeEventListener(MOMENT, go)
+  }, [film.id])
 
   // Changing the version keeps the place in the film.
   useEffect(() => {
