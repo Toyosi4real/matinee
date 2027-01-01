@@ -74,11 +74,13 @@ export function Library() {
   const name = namer(data.tree)
   const find = (ids: string[]): Card[] => ids.map((id) => data.byId.get(id)).filter((f) => f !== undefined)
   const genre = (f: Card): string | undefined => (f.genres[0] ? name('genre', f.genres[0]) : undefined)
-  const grid = (films: Card[], empty: string, remove?: (id: string) => void) => films.length === 0 ? <div className="empty"><p>{empty}</p><Link href="/browse" className="btn main">Browse the films</Link></div> : (
-    <div className="grid">{films.map((f) => <div key={f.id} className="removable"><FilmCard film={f} genre={genre(f)} />{remove && <button type="button" aria-label={`Remove ${f.title}`} onClick={() => remove(f.id)}><Close width={14} height={14} /></button>}</div>)}</div>
+  const grid = (films: Card[], empty: string, remove?: (id: string) => void, why?: (id: string) => string | undefined) => films.length === 0 ? <div className="empty"><p>{empty}</p><Link href="/browse" className="btn main">Browse the films</Link></div> : (
+    <div className="grid">{films.map((f) => <div key={f.id} className="removable"><FilmCard film={f} genre={genre(f)} why={why?.(f.id)} />{remove && <button type="button" aria-label={`Remove ${f.title}`} onClick={() => remove(f.id)}><Close width={14} height={14} /></button>}</div>)}</div>
   )
   const started = unfinished(saved).filter((h) => data.byId.has(h.id))
   const watched = find(saved.history.map((h) => h.id))
+  const seenOn = new Map(saved.history.map((h) => [h.id, new Date(h.at)]))
+  const day = (d: Date | undefined): string | undefined => d && `Watched ${d.toLocaleDateString('en', { day: 'numeric', month: 'long', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) })}`
   return (
     <div className="wrap library">
       <header className="page-head">
@@ -101,7 +103,7 @@ export function Library() {
               <button type="button" className="btn small" onClick={() => { if (sure === 'history') { act.forgetAll(); setSure('') } else setSure('history') }} onBlur={() => setSure('')}>{sure === 'history' ? 'Press again to clear it' : 'Clear history'}</button>
             </header>
           )}
-          {grid(watched, 'Everything you watch is listed here, newest first.', act.forget)}
+          {grid(watched, 'Everything you watch is listed here, newest first.', act.forget, (id) => day(seenOn.get(id)))}
         </>
       )}
       {tab === 'lists' && (
