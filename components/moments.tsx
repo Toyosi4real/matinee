@@ -95,10 +95,10 @@ export function Moments({ trailers }: { trailers: boolean }) {
   const name = data ? namer(data.tree) : null
   return (
     <div className="moments">
-      <div className="moments-tabs" role="tablist" aria-label="What to flick through" onKeyDown={tabKeys}>
+      {trailers && <div className="moments-tabs" role="tablist" aria-label="What to flick through" onKeyDown={tabKeys}>
         <button type="button" role="tab" aria-selected={tab === 'films'} tabIndex={tab === 'films' ? 0 : -1} onClick={() => setTab('films')}>From the films</button>
-        {trailers && <button type="button" role="tab" aria-selected={tab === 'trailers'} tabIndex={tab === 'trailers' ? 0 : -1} onClick={() => setTab('trailers')}>New trailers</button>}
-      </div>
+        <button type="button" role="tab" aria-selected={tab === 'trailers'} tabIndex={tab === 'trailers' ? 0 : -1} onClick={() => setTab('trailers')}>New trailers</button>
+      </div>}
       <div className="moments-feed" ref={feed}>
         {failed && <div className="slide msg"><p>The films could not be loaded.</p><button type="button" className="btn main" onClick={retry}>Try again</button></div>}
         {tab === 'films' && !failed && films.length === 0 && <div className="slide msg" role="status"><p>Finding moments…</p></div>}
