@@ -16,6 +16,9 @@ const PAGE = 60
 /** As many choices as one group lists at once. There are thousands of actors; the box above them finds the rest. */
 const MOST = 200
 
+/** How far down each list of films was opened, so that Back from a film returns to the same place in it and not to the top. */
+const depth = new Map<string, number>()
+
 function Facet({ group, options, chosen, name, onPick }: { group: Group; options: [string, number][]; chosen: string[]; name: (v: string) => string; onPick: (v: string) => void }) {
   const [all, setAll] = useState(false)
   const [find, setFind] = useState('')
@@ -51,13 +54,15 @@ export function Browse() {
   const q = useMemo(() => fromParams(new URLSearchParams(key)), [key])
   const { data, failed, retry } = useCatalogue()
   const [text, setText] = useState(q.text)
-  const [shown, setShown] = useState(PAGE)
+  const [shown, setShown] = useState(() => depth.get(key) ?? PAGE)
   const [sheet, setSheet] = useState(false)
   const more = useRef<HTMLDivElement>(null)
   const set = (next: Query): void => { const s = toParams(next); history.replaceState(null, '', s ? `/browse?${s}` : '/browse') }
 
   // The address keeps the words without the space after them. The box must not lose it, or the next word is glued to the last.
-  useEffect(() => { setShown(PAGE); setText((typed) => (typed.trim() === q.text ? typed : q.text)) }, [key, q.text])
+  const list = useRef(key)
+  useEffect(() => { if (list.current !== key) { list.current = key; setShown(PAGE) } setText((typed) => (typed.trim() === q.text ? typed : q.text)) }, [key, q.text])
+  useEffect(() => { if (list.current === key) depth.set(key, shown) }, [key, shown])
   const result = useMemo(() => (data ? browse(data.films, q) : null), [data, q])
   const meant = useMemo(() => (data && result?.total === 0 && q.text ? didYouMean(data.films, q.text) : null), [data, result, q.text])
   const shelves = useMemo(() => (result ? arrange(result.films, q.arrange) : []), [result, q.arrange])
