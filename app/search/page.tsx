@@ -3,9 +3,10 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { FilmCard } from '@/components/card'
 import { TitleCard } from '@/components/title-card'
-import { score } from '@/lib/browse'
+import { fold, score } from '@/lib/browse'
 import { SceneLine } from '@/components/scenes'
 import { catalogue, tree } from '@/lib/catalogue'
+import { decade } from '@/lib/film'
 import { findScenes } from '@/lib/scenes'
 import { scripts } from '@/lib/scripts'
 import { didYouMean } from '@/lib/spelling'
@@ -30,9 +31,12 @@ export default async function SearchPage({ searchParams }: Props) {
   const people = (found ?? []).filter((r) => r.media_type === 'person' && !r.adult).slice(0, 8) as unknown as { id: number; name: string; profile_path?: string | null; known_for_department?: string }[]
   const said = findScenes(scripts(), q, { most: 12, each: 2 })
   const meant = free.length === 0 ? didYouMean(cards, q) : null
-  const wanted = q.toLowerCase()
+  const wanted = fold(q)
   // A search for "noir" or "1920s" is often really a search for a category.
-  const shelves = [...tree.genres.map((g) => ({ label: g.name, href: `/browse?genre=${g.id}` })), ...tree.genres.flatMap((g) => g.branches.map((b) => ({ label: b.name, href: `/browse?branch=${b.id}` }))), ...tree.moods.map((m) => ({ label: m.name, href: `/browse?mood=${m.id}` }))].filter((s) => s.label.toLowerCase().includes(wanted)).slice(0, 8)
+  const own = [...new Set(cards.flatMap((f) => [`decade:${decade(f.year)}`, ...f.countries.map((c) => `country:${c}`), ...(f.silent ? [] : f.languages.map((l) => `language:${l}`))]))]
+    .map((v): [group: string, value: string] => [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)])
+    .filter(([group, value]) => fold(name(group, value)) === wanted).map(([group, value]) => ({ label: name(group, value), href: `/browse?${new URLSearchParams({ [group]: value })}` }))
+  const shelves = [...own, ...[...tree.genres.map((g) => ({ label: g.name, href: `/browse?genre=${g.id}` })), ...tree.genres.flatMap((g) => g.branches.map((b) => ({ label: b.name, href: `/browse?branch=${b.id}` }))), ...tree.moods.map((m) => ({ label: m.name, href: `/browse?mood=${m.id}` }))].filter((s) => wanted.length > 1 && fold(s.label).includes(wanted))].slice(0, 8)
   return (
     <div className="wrap search-page">
       <header className="page-head"><p className="eyebrow">Search</p><h1 className="display">“{q}”</h1>
