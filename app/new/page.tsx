@@ -45,7 +45,7 @@ export default async function NewPage({ searchParams }: { searchParams: Promise<
       <header className="page-head">
         <p className="eyebrow">Trailers, cast and where to watch</p>
         <h1 className="display">{genre ? `${genre.name}: ` : ''}{type === 'tv' ? 'Series' : 'New films'}</h1>
-        <p className="muted">{data.total_results.toLocaleString('en')} {type === 'tv' ? 'series' : 'films'} · page {page} of {pages.toLocaleString('en')}</p>
+        <p className="muted">{data.total_results.toLocaleString('en')} {type === 'tv' ? 'series' : data.total_results === 1 ? 'film' : 'films'}{pages > 1 && ` · page ${page} of ${pages.toLocaleString('en')}`}</p>
         <div className="chips"><Link href={link({ type: undefined, page: undefined })} {...chip(type === 'movie')}>Films</Link><Link href={link({ type: 'tv', page: undefined, length: undefined })} {...chip(type === 'tv')}>Series</Link></div>
       </header>
       <div className="filters">
