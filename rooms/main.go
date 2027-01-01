@@ -22,9 +22,10 @@ import (
 )
 
 const (
-	maxRooms = 500
-	keepFor  = 30 * time.Minute
-	spareFor = 2 * time.Minute // how long an empty room is safe when every room is in use
+	maxRooms   = 500
+	keepFor    = 30 * time.Minute
+	spareFor   = 2 * time.Minute // how long an empty room is safe when every room is in use
+	maxSilence = 90 * time.Second
 	// Without 0, O, 1, I and L, so a code can be read out loud.
 	letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 )
@@ -217,8 +218,9 @@ func (h *Hub) live(w http.ResponseWriter, r *http.Request) {
 	// Up to 30 messages at once, then ten a second.
 	tokens, last := 30.0, time.Now()
 	for {
-		// Clients ping every few seconds, so a long silence means the connection is gone.
-		read, done := context.WithTimeout(ctx, 40*time.Second)
+		// Clients ping every few seconds, but a browser lets a tab that is out of sight do so only once a minute.
+		// A longer silence means the connection is gone.
+		read, done := context.WithTimeout(ctx, maxSilence)
 		var q Request
 		err := wsjson.Read(read, c, &q)
 		done()
