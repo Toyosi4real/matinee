@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { TrailerItem } from '@/app/api/trailers/route'
 import { useCatalogue } from '@/lib/cards'
 import { COMMONS, moment, runtime, type Card } from '@/lib/film'
+import { calm } from '@/lib/motion'
 import { namer } from '@/lib/names'
 import { tabKeys } from '@/lib/tab-keys'
 import { act, useSaved } from '@/lib/store'
@@ -77,7 +78,7 @@ export function Moments({ trailers }: { trailers: boolean }) {
     return () => watch.disconnect()
   }, [count, tab])
   useEffect(() => { setAt(0); feed.current?.scrollTo({ top: 0 }) }, [tab])
-  const go = (by: number): void => { feed.current?.querySelector(`[data-n="${Math.min(count - 1, Math.max(0, at + by))}"]`)?.scrollIntoView({ behavior: 'smooth' }) }
+  const go = (by: number): void => { feed.current?.querySelector(`[data-n="${Math.min(count - 1, Math.max(0, at + by))}"]`)?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }) }
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
       // With Cmd, Ctrl or Alt these letters belong to the browser: Cmd+M must not also turn the sound on.

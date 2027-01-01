@@ -1,12 +1,13 @@
 'use client'
 import Link from 'next/link'
 import { useRef, type ReactNode } from 'react'
+import { calm } from '@/lib/motion'
 import { Left, Right } from './icons'
 
 /** A shelf that scrolls sideways, by swipe, trackpad, keyboard or the arrows. */
 export function Row({ title, line, href, children }: { title: string; line?: string; href?: string; children: ReactNode }) {
   const track = useRef<HTMLDivElement>(null)
-  const move = (way: number): void => track.current?.scrollBy({ left: way * track.current.clientWidth * 0.85, behavior: 'smooth' })
+  const move = (way: number): void => track.current?.scrollBy({ left: way * track.current.clientWidth * 0.85, behavior: calm() ? 'auto' : 'smooth' })
   return (
     <section className="row">
       <header className="row-head">
