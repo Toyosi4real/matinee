@@ -77,7 +77,7 @@ export function Library() {
   const grid = (films: Card[], empty: string, remove?: (id: string) => void) => films.length === 0 ? <div className="empty"><p>{empty}</p><Link href="/browse" className="btn main">Browse the films</Link></div> : (
     <div className="grid">{films.map((f) => <div key={f.id} className="removable"><FilmCard film={f} genre={genre(f)} />{remove && <button type="button" aria-label={`Remove ${f.title}`} onClick={() => remove(f.id)}><Close width={14} height={14} /></button>}</div>)}</div>
   )
-  const started = unfinished(saved)
+  const started = unfinished(saved).filter((h) => data.byId.has(h.id))
   const watched = find(saved.history.map((h) => h.id))
   return (
     <div className="wrap library">
