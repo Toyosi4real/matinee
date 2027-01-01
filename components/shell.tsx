@@ -5,12 +5,12 @@ import { useEffect, useRef, useState } from 'react'
 import { score } from '@/lib/browse'
 import { loadCatalogue, type Catalogue } from '@/lib/cards'
 import { ROOMS } from '@/lib/room'
-import { Close, Grid, Home, Mic, Moon, Reel, Search, Shelf, Star, Sun } from './icons'
+import { Close, Grid, Home, Mic, Moon, Reel, Saved, Search, Shelf, Star, Sun } from './icons'
 import { Still } from './still'
 
 const NAV = [
   { href: '/', name: 'Home', icon: Home }, { href: '/browse', name: 'Free films', icon: Grid }, { href: '/tonight', name: 'Tonight', icon: Moon }, { href: '/categories', name: 'Categories', icon: Shelf },
-  { href: '/new', name: 'New and TV', icon: Star }, { href: '/moments', name: 'Moments', icon: Reel }, { href: '/library', name: 'My library', icon: Shelf },
+  { href: '/new', name: 'New and TV', icon: Star }, { href: '/moments', name: 'Moments', icon: Reel }, { href: '/library', name: 'My library', icon: Saved },
 ]
 const active = (path: string, href: string): boolean => (href === '/' ? path === '/' : path.startsWith(href))
 

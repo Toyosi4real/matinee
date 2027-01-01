@@ -22,6 +22,7 @@ export const People = icon(<><circle cx="9" cy="8" r="3.500" /><path d="M2.500 1
 export const Sound = icon(<><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500H4Z" /><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" /></>)
 export const Mute = icon(<><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500H4Z" /><path d="m16 9.500 5 5M21 9.500l-5 5" /></>)
 export const Full = icon(<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />)
+export const Saved = icon(<path d="M6 4.500h12v15.500l-6-4.500-6 4.500z" />)
 export const Unfull = icon(<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />)
 export const Mini = icon(<><path d="M20 11V6a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h5" /><rect x="13" y="13.500" width="8" height="6" rx="1" /></>)
 export const Captions = icon(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10.500 10.500a2 2 0 1 0 0 3M17 10.500a2 2 0 1 0 0 3" /></>)
