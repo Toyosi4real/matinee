@@ -105,10 +105,16 @@ function SearchBox() {
   )
 }
 
+/** The colour a phone's browser gives its own bars. It goes with the theme that is chosen here, which need not be the one of the device. */
+const tint = (): void => { const c = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); document.querySelectorAll('meta[name=theme-color]').forEach((m) => m.setAttribute('content', c)) }
+
 function Theme() {
+  const path = usePathname()
+  useEffect(tint, [path])
   const flip = (): void => {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'
     document.documentElement.dataset.theme = next
+    tint()
     try { localStorage.setItem('matinee-theme', next) } catch { /* private mode */ }
   }
   return <button type="button" className="round" onClick={flip} aria-label="Switch between light and dark"><Sun /></button>

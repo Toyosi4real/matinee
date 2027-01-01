@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: 'Thousands of films that are free to watch in full, sorted into deep categories, with a room to watch them together.',
   icons: { icon: '/icon.svg' },
 }
-export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme: dark)', color: '#0c0b14' }, { color: '#f1f0f7' }], colorScheme: 'dark light' }
+export const viewport: Viewport = { themeColor: '#0c0b14', colorScheme: 'dark light' }
 
 // Runs before the first paint, so the page never flashes in the wrong theme.
 const theme = `try{var t=localStorage.getItem('matinee-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`
