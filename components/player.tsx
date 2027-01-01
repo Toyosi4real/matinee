@@ -185,16 +185,17 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
 
   // The place is saved as the film plays, so it can be picked up later, here or on the home page.
   useEffect(() => {
-    if (room) return
     // Kept here because the element is gone from the ref by the time the page is left, and that is when the last save is made.
     const v = video.current
     // Opening a film and leaving again is not watching it, so a place that has not moved is not saved again.
     let last = load().history.find((h) => h.id === film.id)?.seconds ?? 0
-    const save = (): void => { if (v && v.currentTime > 5 && v.duration && Math.abs(v.currentTime - last) >= 1) { last = v.currentTime; act.progress(film.id, Math.floor(v.currentTime), Math.floor(v.duration)) } }
-    const timer = setInterval(() => { if (v && !v.paused) save() }, 5000)
+    // Looking into a room for a moment must not take the place of where somebody had got to by themself. After a minute they are watching.
+    let watched = 0
+    const save = (): void => { if ((!roomRef.current || watched >= 12) && v && v.currentTime > 5 && v.duration && Math.abs(v.currentTime - last) >= 1) { last = v.currentTime; act.progress(film.id, Math.floor(v.currentTime), Math.floor(v.duration)) } }
+    const timer = setInterval(() => { if (v && !v.paused) { watched++; save() } }, 5000)
     addEventListener('pagehide', save)
     return () => { clearInterval(timer); removeEventListener('pagehide', save); save() }
-  }, [film.id, room])
+  }, [film.id])
 
   // Controls hide while the film plays and nothing moves.
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -277,7 +278,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
         onLoadedMetadata={(e) => { if (Number.isFinite(e.currentTarget.duration)) setLength(e.currentTarget.duration) }}
         onProgress={(e) => { const b = e.currentTarget.buffered; const t = e.currentTarget.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 1 && b.end(i) >= t) setLoaded(b.end(i)) }}
         onWaiting={() => { setWaiting(true); room?.stalled() }} onCanPlay={() => { setWaiting(false); room?.ready() }} onPlaying={() => { setWaiting(false); room?.ready() }}
-        onEnded={() => { if (!room) act.progress(film.id, Math.floor(length), Math.floor(length)); onEnd?.() }}
+        onEnded={() => { act.progress(film.id, Math.floor(length), Math.floor(length)); onEnd?.() }}
         onError={() => { if (quality !== null && quality !== 0) { tried.current.add(quality); const next = nextSize(film.video.sizes, tried.current); if (next !== null) { pending.current = video.current?.currentTime ?? null; setQuality(next); return } } setFailed(true) }}>
         {tracks.map((t) => <track key={t.lang} kind="subtitles" src={`/api/subtitles?film=${film.id}&lang=${encodeURIComponent(t.lang)}`} srcLang={t.lang} label={t.label} />)}
       </video>
