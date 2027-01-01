@@ -63,6 +63,12 @@ export function Browse() {
   const list = useRef(key)
   useEffect(() => { if (list.current !== key) { list.current = key; setShown(PAGE) } setText((typed) => (typed.trim() === q.text ? typed : q.text)) }, [key, q.text])
   useEffect(() => { if (list.current === key) depth.set(key, shown) }, [key, shown])
+  // The tab, the history and a bookmark say what was chosen, as the heading does.
+  const heading = useMemo(() => {
+    const own = picked(q)
+    return [...(q.text ? [`“${q.text}”`] : []), ...(data ? own.slice(0, 3).map((c) => namer(data.tree)(c.group, c.value)) : []), ...(own.length > 3 ? [`${own.length - 3} more`] : [])].join(', ') || 'Free films'
+  }, [q, data])
+  useEffect(() => { document.title = `${heading} · Matinee` }, [heading])
   const result = useMemo(() => (data ? browse(data.films, q) : null), [data, q])
   const meant = useMemo(() => (data && result?.total === 0 && q.text ? didYouMean(data.films, q.text) : null), [data, result, q.text])
   const shelves = useMemo(() => (result ? arrange(result.films, q.arrange) : []), [result, q.arrange])
