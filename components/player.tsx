@@ -252,7 +252,8 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
     media.metadata = new MediaMetadata({ title: film.title, artist: film.directors[0] ?? '', album: `Matinee · ${film.year}`, artwork: [{ src: new URL(still({ id: film.id, seconds: film.video.seconds }, 500), location.href).href, type: 'image/jpeg' }] })
     const step = (by: number): void => { if (video.current) seek(video.current.currentTime + by) }
     const does: [MediaSessionAction, MediaSessionActionHandler][] = [
-      ['play', toggle], ['pause', toggle], ['seekbackward', (d) => step(-(d.seekOffset ?? 10))], ['seekforward', (d) => step(d.seekOffset ?? 10)], ['seekto', (d) => { if (d.seekTime !== undefined) seek(d.seekTime) }],
+      // Headphones taken off send "pause" whether or not the film is playing, and that must never start it.
+      ['play', () => { if (video.current?.paused) toggle() }], ['pause', () => { if (!video.current?.paused || roomRef.current?.state?.holding) toggle() }], ['seekbackward', (d) => step(-(d.seekOffset ?? 10))], ['seekforward', (d) => step(d.seekOffset ?? 10)], ['seekto', (d) => { if (d.seekTime !== undefined) seek(d.seekTime) }],
     ]
     const set = (action: MediaSessionAction, act: MediaSessionActionHandler | null): void => { try { media.setActionHandler(action, act) } catch { /* this browser does not know this key */ } }
     for (const [action, act] of does) set(action, act)
