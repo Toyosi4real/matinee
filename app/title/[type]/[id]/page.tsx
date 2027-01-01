@@ -29,8 +29,9 @@ interface Detail {
 }
 interface Season { episodes: { id: number; episode_number: number; name: string; overview: string; air_date?: string | null; runtime?: number | null; still_path?: string | null }[] }
 
-/** "March 12, 2024", and for an episode that has not been shown yet, that it is still to come. */
-const aired = (date: string): string => `${date > new Date().toISOString().slice(0, 10) ? 'Coming ' : ''}${new Date(`${date}T12:00:00Z`).toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })}`
+const today = (): string => new Date().toISOString().slice(0, 10)
+/** "March 12, 2024", and for a film or an episode that has not been shown yet, that it is still to come. */
+const aired = (date: string): string => `${date > today() ? 'Coming ' : ''}${new Date(`${date}T12:00:00Z`).toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })}`
 
 const load = (type: string, id: string): Promise<Detail> => api.fetcher<Detail>({ endpoint: `${type}/${id}`, params: { append_to_response: 'videos,credits,recommendations,watch/providers' } })
 
@@ -55,7 +56,8 @@ export default async function TitlePage({ params, searchParams }: Props) {
   if (d.adult) notFound()
   const { cards, freeByTmdb } = catalogue()
   const name = d.title ?? d.name ?? 'Untitled'
-  const year = (d.release_date ?? d.first_air_date ?? '').slice(0, 4)
+  const released = d.release_date ?? d.first_air_date ?? ''
+  const year = released.slice(0, 4)
   const clips = (d.videos?.results ?? []).filter((v) => v.site === 'YouTube' && /^[\w-]{6,20}$/.test(v.key))
   const trailer = clips.find((v) => v.type === 'Trailer' && v.official) ?? clips.find((v) => v.type === 'Trailer') ?? clips.find((v) => v.type === 'Teaser') ?? clips[0]
   const others = clips.filter((v) => v !== trailer).slice(0, 5)
@@ -79,7 +81,7 @@ export default async function TitlePage({ params, searchParams }: Props) {
           <p className="eyebrow">{type === 'tv' ? 'Series' : 'Film'}{d.genres.length > 0 && ` · ${d.genres.map((g) => g.name).join(' · ')}`}</p>
           <h1 className="display">{name}</h1>
           <p className="film-facts">
-            {year && <span>{year}</span>}{d.runtime ? <span>{runtime(d.runtime)}</span> : null}
+            {released > today() ? <span>{aired(released)}</span> : year && <span>{year}</span>}{d.runtime ? <span>{runtime(d.runtime)}</span> : null}
             {d.number_of_seasons ? <span>{d.number_of_seasons} {d.number_of_seasons === 1 ? 'season' : 'seasons'}{d.number_of_episodes ? ` · ${d.number_of_episodes} ${d.number_of_episodes === 1 ? 'episode' : 'episodes'}` : ''}</span> : null}
             {d.vote_count >= 20 && <span className="rating" title={`${d.vote_count.toLocaleString('en')} votes on TMDB`}>★ {d.vote_average.toFixed(1)}</span>}
             {d.status && d.status !== 'Released' && <span>{d.status}</span>}
