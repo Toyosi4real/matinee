@@ -80,7 +80,7 @@ export default async function TitlePage({ params, searchParams }: Props) {
           <h1 className="display">{name}</h1>
           <p className="film-facts">
             {year && <span>{year}</span>}{d.runtime ? <span>{runtime(d.runtime)}</span> : null}
-            {d.number_of_seasons ? <span>{d.number_of_seasons} {d.number_of_seasons === 1 ? 'season' : 'seasons'} · {d.number_of_episodes} episodes</span> : null}
+            {d.number_of_seasons ? <span>{d.number_of_seasons} {d.number_of_seasons === 1 ? 'season' : 'seasons'}{d.number_of_episodes ? ` · ${d.number_of_episodes} ${d.number_of_episodes === 1 ? 'episode' : 'episodes'}` : ''}</span> : null}
             {d.vote_count >= 20 && <span className="rating" title={`${d.vote_count.toLocaleString('en')} votes on TMDB`}>★ {d.vote_average.toFixed(1)}</span>}
             {d.status && d.status !== 'Released' && <span>{d.status}</span>}
           </p>
