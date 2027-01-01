@@ -14,15 +14,17 @@ export function Hero({ features }: { features: Feature[] }) {
   const [moving, setMoving] = useState(false)
   const [sound, setSound] = useState(false)
   const [hold, setHold] = useState(false)
+  // Somebody who picked one wants to look at it, so the films stop changing by themselves. On a phone this is the way to make them stand still.
+  const [chosen, setChosen] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const { film, summary, genre } = features[at]!
 
   useEffect(() => {
     setMoving(false)
-    if (hold || calm()) return
+    if (hold || chosen || calm()) return
     const next = setTimeout(() => setAt((n) => (n + 1) % features.length), 16000)
     return () => clearTimeout(next)
-  }, [at, hold, features.length])
+  }, [at, hold, chosen, features.length])
   // A glimpse of the film itself, on screens wide enough to enjoy it and for people who have not asked for less motion.
   const [able, setAble] = useState(false)
   useEffect(() => { setAble(innerWidth > 760 && !calm()) }, [])
@@ -46,7 +48,7 @@ export function Hero({ features }: { features: Feature[] }) {
         </div>
       </div>
       <div className="hero-dots wrap">
-        {features.map((f, i) => <button type="button" key={f.film.id} aria-label={`Show ${f.film.title}`} aria-current={i === at} onClick={() => setAt(i)}><i /></button>)}
+        {features.map((f, i) => <button type="button" key={f.film.id} aria-label={`Show ${f.film.title}`} aria-current={i === at} onClick={() => { setAt(i); setChosen(true) }}><i /></button>)}
       </div>
     </section>
   )

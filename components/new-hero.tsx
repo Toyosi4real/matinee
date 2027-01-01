@@ -11,15 +11,17 @@ export interface NewFeature { rank: number; title: Title; trailer: string | null
 export function NewHero({ features }: { features: NewFeature[] }) {
   const [at, setAt] = useState(0)
   const [hold, setHold] = useState(false)
+  // Somebody who picked one wants to look at it, so the films stop changing by themselves. On a phone this is the way to make them stand still.
+  const [chosen, setChosen] = useState(false)
   const [playing, setPlaying] = useState(false)
   const { rank, title, trailer, genres } = features[at]!
   const dialog = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    if (hold || playing || calm()) return
+    if (hold || chosen || playing || calm()) return
     const next = setTimeout(() => setAt((n) => (n + 1) % features.length), 9000)
     return () => clearTimeout(next)
-  }, [at, hold, playing, features.length])
+  }, [at, hold, chosen, playing, features.length])
   useEffect(() => {
     if (!playing) return
     const from = opener.current
@@ -50,7 +52,7 @@ export function NewHero({ features }: { features: NewFeature[] }) {
           <Link href={`/title/${title.type}/${title.id}`} className="btn glass">Details</Link>
         </div>
       </div>
-      <div className="hero-dots wrap">{features.map((f, i) => <button type="button" key={f.title.id} aria-label={`Show ${f.title.name}`} aria-current={i === at} onClick={() => setAt(i)}><i /></button>)}</div>
+      <div className="hero-dots wrap">{features.map((f, i) => <button type="button" key={f.title.id} aria-label={`Show ${f.title.name}`} aria-current={i === at} onClick={() => { setAt(i); setChosen(true) }}><i /></button>)}</div>
       {playing && trailer && (
         <div className="modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Trailer for ${title.name}`} onClick={() => setPlaying(false)}>
           <div onClick={(e) => e.stopPropagation()}>
