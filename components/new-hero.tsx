@@ -5,14 +5,14 @@ import { calm } from '@/lib/motion'
 import { image, type Title } from '@/lib/titles'
 import { Close, Play } from './icons'
 
-export interface NewFeature { title: Title; trailer: string | null; genres: string[] }
+export interface NewFeature { rank: number; title: Title; trailer: string | null; genres: string[] }
 
 /** The opening screen: this week's most talked-about new films, each with its trailer one click away. */
 export function NewHero({ features }: { features: NewFeature[] }) {
   const [at, setAt] = useState(0)
   const [hold, setHold] = useState(false)
   const [playing, setPlaying] = useState(false)
-  const { title, trailer, genres } = features[at]!
+  const { rank, title, trailer, genres } = features[at]!
   const dialog = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -42,7 +42,7 @@ export function NewHero({ features }: { features: NewFeature[] }) {
       <div className="hero-text wrap" key={`t${title.id}`}>
         <p className="eyebrow">New this week{genres.length > 0 && ` · ${genres.slice(0, 3).join(' · ')}`}</p>
         <h1 className="display" style={{ '--fit': title.name.length > 34 ? 0.5 : title.name.length > 22 ? 0.64 : title.name.length > 14 ? 0.82 : 1 } as React.CSSProperties}>{title.name}</h1>
-        <p className="hero-facts">{[title.year, title.votes >= 20 && `★ ${title.rating.toFixed(1)}`, `No. ${at + 1} in the world this week`].filter(Boolean).join('  ·  ')}</p>
+        <p className="hero-facts">{[title.year, title.votes >= 20 && `★ ${title.rating.toFixed(1)}`, `No. ${rank} in the world this week`].filter(Boolean).join('  ·  ')}</p>
         <p className="hero-sum">{title.overview}</p>
         <div className="hero-go">
           {trailer && <button type="button" ref={opener} className="btn main" onClick={() => setPlaying(true)}><Play width={18} height={18} />Watch the trailer</button>}
