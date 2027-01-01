@@ -194,3 +194,9 @@ test('tonight: asking for watched films does not bring back the ones marked "not
   assert.deepEqual(leftOut(['Q1', 'Q2'], ['Q2', 'Q3'], false), ['Q1', 'Q2', 'Q3'])
   assert.deepEqual(leftOut(['Q1', 'Q2'], ['Q2', 'Q3'], true), ['Q2', 'Q3'])
 })
+
+test('the time there is may be said in words', () => {
+  const said = { 'an hour': 60, 'Half an hour': 30, 'an hour and a half': 90, 'two hours': 120, '2 and a half hours': 150, 'three hours and a half': 210, 'one hour 20': 80 }
+  for (const [text, minutes] of Object.entries(said)) assert.deepEqual(parseTime(text, 1200), { minutes, until: null }, text)
+  for (const text of ['half', 'an', 'nine hours and', 'a film']) assert.equal(parseTime(text, 1200), null, text)
+})

@@ -280,6 +280,8 @@ const clockOf = (text: string): number | null => {
   return h > 23 || min > 59 ? null : h * 60 + min
 }
 
+const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight']
+
 /** Minutes from one minute of the day to the next time the clock shows another. */
 export const minutesTo = (until: number, now: number): number => (((until - now) % 1440) + 1440) % 1440
 
@@ -292,6 +294,9 @@ export const minutesTo = (until: number, now: number): number => (((until - now)
  */
 export function parseTime(text: string, now: number): { minutes: number; until: number | null } | null {
   const s = text.trim().toLowerCase().replace(/\s+/g, ' ').replace(/a\.m\.?/, 'am').replace(/p\.m\.?/, 'pm')
+    // Said in words: "an hour", "half an hour", "an hour and a half", "two and a half hours".
+    .replace(/^half an hour$/, '30 min').replace(/^an? (?=hour)/, '1 ').replace(/^(one|two|three|four|five|six|seven|eight)\b/, (w) => String(NUMBERS.indexOf(w)))
+    .replace(/^(\d) hours? and a half$/, '$1.5 hours').replace(/^(\d) and a half hours?$/, '$1.5 hours')
   const length = (minutes: number): { minutes: number; until: null } | null => (Number.isFinite(minutes) && minutes >= SHORTEST_NIGHT ? { minutes: Math.min(LONGEST_NIGHT, Math.round(minutes)), until: null } : null)
   const away = (until: number): number => minutesTo(until, now)
   const by = (text: string): { minutes: number; until: number } | null => {
