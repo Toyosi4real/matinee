@@ -119,7 +119,7 @@ export function Browse() {
       <aside ref={panel} className={`facets${sheet ? ' open' : ''}`} aria-label="Filters" {...(sheet ? { role: 'dialog', 'aria-modal': true } : {})}>
         <div className="facets-head"><b>Filters</b><button type="button" className="round" onClick={() => setSheet(false)} aria-label="Close filters"><Close /></button></div>
         <div className="facets-list">{ORDER.map((g) => <Facet key={g} group={g} options={options(g)} chosen={q.picks[g]} name={(v) => name(g, v)} onPick={(v) => set(toggle(q, g, v))} />)}</div>
-        <div className="facets-foot"><button type="button" className="btn main" onClick={() => setSheet(false)}>Show {result.total.toLocaleString('en')} films</button></div>
+        <div className="facets-foot"><button type="button" className="btn main" onClick={() => setSheet(false)}>{result.total === 0 ? 'No film matches' : `Show ${result.total.toLocaleString('en')} ${result.total === 1 ? 'film' : 'films'}`}</button></div>
       </aside>
       <div className="results">
         <header className="results-head">
