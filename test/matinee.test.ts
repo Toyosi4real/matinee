@@ -75,7 +75,7 @@ test('a search finds a film by title, with or without accents, and a link keeps 
 
 test('a search may be put the way people say it', () => {
   const ids = (text: string): string[] => browse(cards, { ...emptyQuery(), text, sort: 'az' }).films.map((f) => f.id).sort()
-  for (const [said, meant] of [['horror movies', 'horror'], ['films by chaplin', 'chaplin'], ['movies with buster keaton', 'buster keaton'], ['films from germany', 'germany']] as const) assert.deepEqual(ids(said), ids(meant), said)
+  for (const [said, meant] of [['horror movies', 'horror'], ['films by chaplin', 'chaplin'], ['movies with buster keaton', 'buster keaton'], ['films from germany', 'germany'], ['documentaries', 'documentary'], ['silent comedies', 'silent comedy']] as const) assert.deepEqual(ids(said), ids(meant), said)
   assert.equal(score({ ...cards[0]!, title: 'Nosferatu', directors: [], cast: [], genres: [], branches: [] }, 'films by'), 0)
 })
 

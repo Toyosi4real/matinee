@@ -74,6 +74,9 @@ export function wordsOf(film: Card): Words {
 /** Words people put around what they are looking for: "horror movies", "films by chaplin". A film need not have them, as long as it has the rest. */
 const AROUND = new Set(['film', 'films', 'movie', 'movies', 'by', 'with', 'from', 'starring'])
 
+/** One of several: "westerns" are filed under "western", "comedies" under "comedy". */
+const single = (word: string): string => (word.length < 5 ? word : word.replace(/ies$/, 'y').replace(/([^s])s$/, '$1'))
+
 /** How well a film answers a search. 0 means not at all. Every word has to be found somewhere. No search at all suits every film; one of punctuation only suits none. */
 export function score(film: Card, text: string): number {
   const wanted = fold(text)
@@ -83,8 +86,8 @@ export function score(film: Card, text: string): number {
   let total = names.some((n) => n.startsWith(wanted)) ? 300 : title.includes(wanted) ? 150 : people.includes(wanted) ? 120 : 0
   let found = false
   for (const word of wanted.split(' ')) {
-    const at = (where: string): boolean => where.startsWith(word) || where.includes(` ${word}`)
-    const best = at(title) ? 40 : at(people) ? 25 : at(rest) ? 10 : 0
+    const at = (where: string, w = word): boolean => where.startsWith(w) || where.includes(` ${w}`)
+    const best = at(title) ? 40 : at(people) ? 25 : at(rest) || at(rest, single(word)) ? 10 : 0
     if (best > 0) found = true
     else if (!AROUND.has(word)) return 0
     total += best
