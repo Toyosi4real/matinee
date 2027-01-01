@@ -55,7 +55,7 @@ export default async function FilmPage({ params, searchParams }: Props) {
           {film.note && <p className="film-note">{film.note}</p>}
           <dl className="credits">
             {people.filter(([, , list]) => list.length > 0).map(([label, group, list]) => (
-              <div key={label}><dt>{label}</dt><dd>{list.map((p, i) => <span key={p}>{group && (group !== 'actor' || i < 6) ? <Link href={to(group, p)}>{p}</Link> : p}{i < list.length - 1 && ', '}</span>)}</dd></div>
+              <div key={label}><dt>{label}</dt><dd>{list.map((p, i) => <span key={p}>{group ? <Link href={to(group, p)}>{p}</Link> : p}{i < list.length - 1 && ', '}</span>)}</dd></div>
             ))}
           </dl>
           {scripts().has(film.id) && <SceneSearch film={film.id} />}

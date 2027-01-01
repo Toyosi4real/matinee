@@ -71,7 +71,8 @@ export function didYouMean(all: Card[], text: string): string | null {
     if (q === wanted) continue
     const [first, ...others] = guess.map(filmsOf).sort((a, b) => a.size - b.size)
     let found = 0
-    for (const f of first!) if (others.every((o) => o.has(f))) found += 1 + f.fame
+    // Words that stand together, as in a name or a title, say more than the same words scattered over several people of a film.
+    for (const f of first!) if (others.every((o) => o.has(f))) { const w = wordsOf(f); found += (1 + f.fame) * (w.title.includes(q) || w.people.includes(q) ? 1 : 0.1) }
     const cost = off - Math.log10(found)
     if (found > 0 && (!best || cost < best.cost)) best = { q, cost }
   }

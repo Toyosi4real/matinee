@@ -79,6 +79,13 @@ test('a search may be put the way people say it', () => {
   assert.equal(score({ ...cards[0]!, title: 'Nosferatu', directors: [], cast: [], genres: [], branches: [] }, 'films by'), 0)
 })
 
+test('everybody named on a film’s page can be searched for, not only the first few', () => {
+  const big = films.find((f) => f.cast.length > 10)!
+  const last = big.cast.at(-1)!
+  const { films: found } = browse(cards, toggle(emptyQuery(), 'actor', last))
+  assert.ok(found.some((f) => f.id === big.id)); assert.ok(score(cards.find((c) => c.id === big.id)!, last) > 0)
+})
+
 test('a misspelt search is answered with one that finds something', () => {
   assert.equal(distance('kitten', 'sitting', 3), 3); assert.equal(distance('ab', 'ba', 2), 1); assert.equal(distance('short', 'much longer', 2), 3); assert.equal(distance('same', 'same', 1), 0)
   for (const [typed, meant] of [['nosferatoo', 'nosferatu'], ['charly chaplin', 'charlie chaplin'], ['dr caligary', 'dr caligari'], ['Buster Keeton', 'buster keaton'], ['Fritz Lnag', 'fritz lang']] as const) assert.equal(didYouMean(cards, typed), meant)

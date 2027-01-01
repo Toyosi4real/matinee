@@ -22,7 +22,7 @@ export const small = (f: Film): string | null => (f.video.sizes.find(([p]) => p 
 export const moment = (seconds: number, part = 0.34): number => Math.floor(seconds * part)
 export const toCard = (f: Film): Card => ({
   id: f.id, title: f.title, year: f.year, minutes: f.minutes, genres: f.genres, branches: f.branches, moods: f.moods, countries: f.countries, languages: f.languages,
-  silent: f.silent, colour: f.colour, directors: f.directors, studios: f.studios, fame: f.fame, cast: f.cast.slice(0, 6),
+  silent: f.silent, colour: f.colour, directors: f.directors, studios: f.studios, fame: f.fame, cast: f.cast,
   subtitles: f.video.subtitles.length > 0, clip: small(f)?.replace(COMMONS, '') ?? null, seconds: f.video.seconds, sharp: f.video.height >= 700, art: f.art && { url: f.art.url, w: f.art.w, h: f.art.h },
 })
 
