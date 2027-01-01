@@ -63,7 +63,7 @@ function SearchBox() {
   }
 
   return (
-    <form className="search" ref={box} role="search" onSubmit={(e) => { e.preventDefault(); const pick = open ? found[at] : undefined; if (pick) { setOpen(false); input.current?.blur(); router.push(`/film/${pick.id}`) } else go(text) }}>
+    <form className="search" ref={box} role="search" onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false) }} onSubmit={(e) => { e.preventDefault(); const pick = open ? found[at] : undefined; if (pick) { setOpen(false); input.current?.blur(); router.push(`/film/${pick.id}`) } else go(text) }}>
       <Search width={17} height={17} />
       <input ref={input} value={text} placeholder={listening ? 'Listening…' : 'Search films, people, genres'} aria-label="Search" autoComplete="off" spellCheck={false}
         role="combobox" aria-expanded={open && found.length > 0} aria-controls="search-found" aria-autocomplete="list" aria-activedescendant={open && found[at] ? `search-${at}` : undefined}
