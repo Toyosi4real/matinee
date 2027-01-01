@@ -277,7 +277,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
       <div className="p-controls" onClick={(e) => e.stopPropagation()}>
         <div ref={bar} className="p-bar" role="slider" tabIndex={0} aria-label="Position in the film" aria-valuemin={0} aria-valuemax={Math.round(length)} aria-valuenow={Math.round(time)} aria-valuetext={`${clock(time)} of ${clock(length)}`}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); seek(at(e).t) }} onPointerMove={(e) => { const p = at(e); setHover(p); if (e.buttons === 1) seek(p.t) }} onPointerLeave={() => setHover(null)}
-          onKeyDown={(e) => { if (e.key === 'Home') seek(0); if (e.key === 'End') seek(length) }}>
+          onKeyDown={(e) => { const to = { Home: 0, End: length, PageUp: time + 60, PageDown: time - 60 }[e.key]; if (to !== undefined) { e.preventDefault(); seek(to) } }}>
           <i className="p-loaded" style={{ width: `${(loaded / length) * 100}%` }} />
           <i className="p-played" style={{ width: `${(time / length) * 100}%` }} />
           <i className="p-knob" style={{ left: `${(time / length) * 100}%` }} />

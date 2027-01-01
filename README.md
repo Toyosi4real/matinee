@@ -72,6 +72,7 @@ The room server takes part too. `npm start` hands it the same key, and it lists 
 | Player | `Space` or `K` | Play or pause |
 | | `←` `→` | Back or forward 5 seconds (`J` `L`: 10 seconds) |
 | | `0` to `9` | Jump to that tenth of the film |
+| | `Home` `End`, `Page Up` `Page Down` | On the film's bar: to the beginning or the end, or a minute on or back |
 | | `↑` `↓` | Volume (`M`: mute) |
 | | `C` | Subtitles on or off |
 | | `<` `>` | Slower or faster, except in a room, where everyone plays at the same speed |
