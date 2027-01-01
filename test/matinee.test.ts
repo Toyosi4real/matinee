@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
 import { browse, emptyQuery, fromParams, score, toParams, toggle, arrange } from '../lib/browse.ts'
-import { tabFor } from '../lib/tab-keys.ts'
+import { choiceFor, tabFor } from '../lib/tab-keys.ts'
 import { nextSize } from '../lib/picture.ts'
 import { excerpt, split } from '../lib/text.ts'
 import { captionsAtStart, captionsOn } from '../lib/captions.ts'
@@ -185,6 +185,12 @@ test('a long text is split into a beginning and the rest, with nothing lost or s
 test('the arrow keys go round a row of tabs', () => {
   assert.deepEqual(['ArrowRight', 'ArrowLeft', 'Home', 'End', 'Enter'].map((k) => tabFor(k, 2, 3)), [0, 1, 0, 2, null])
   assert.equal(tabFor('ArrowLeft', 0, 3), 2)
+})
+
+test('the arrow keys go through a menu, and keys that are not for it are left alone', () => {
+  assert.deepEqual(['ArrowDown', 'ArrowUp', 'Home', 'End'].map((k) => choiceFor(k, 0, 4)), [1, 3, 0, 3])
+  assert.equal(choiceFor('ArrowDown', 3, 4), 0)
+  for (const k of ['ArrowRight', 'ArrowLeft', 'Enter', ' ', 'constructor']) assert.equal(choiceFor(k, 0, 4), null, k)
 })
 
 test('small helpers', () => {

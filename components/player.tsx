@@ -7,6 +7,7 @@ import { follow, type Room } from '@/lib/room'
 import { Echoes } from './echoes'
 import { MOMENT } from './scenes'
 import { act, load } from '@/lib/store'
+import { menuKeys } from '@/lib/tab-keys'
 import { Back10, Captions, Check, Full, Gear, Mini, Mute, Pause, Play, Skip10, Sound } from './icons'
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2]
@@ -219,6 +220,15 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
     return () => removeEventListener('keydown', key)
   }, [toggle, seek, full, flash, wake, sound, tracks, length])
 
+  // An open menu has the keyboard, beginning at the choice that is in force, and gives it back to its button when it closes.
+  const opener = useRef<HTMLButtonElement | null>(null)
+  useEffect(() => {
+    const list = menu ? box.current?.querySelector('.p-pop') : null
+    ;(list?.querySelector<HTMLElement>('[aria-checked=true]') ?? list?.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true })
+  }, [menu])
+  const open = (e: React.MouseEvent<HTMLButtonElement>, which: 'captions' | 'settings'): void => { opener.current = e.currentTarget; setMenu(menu === which ? '' : which) }
+  const shut = (): void => { setMenu(''); opener.current?.focus({ preventScroll: true }) }
+
   const hidden = idle && playing && !menu
   // A press outside an open menu closes the menu, and does nothing else: the film must not stop because of it.
   const closing = useRef(false)
@@ -296,21 +306,21 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
           <span className="p-gap" />
           {tracks.length > 0 && (
             <span className="p-menu">
-              <button type="button" onClick={() => setMenu(menu === 'captions' ? '' : 'captions')} aria-label="Subtitles" aria-expanded={menu === 'captions'} className={captions ? 'on' : ''}><Captions /></button>
+              <button type="button" onClick={(e) => open(e, 'captions')} aria-label="Subtitles" aria-haspopup="menu" aria-expanded={menu === 'captions'} className={captions ? 'on' : ''}><Captions /></button>
               {menu === 'captions' && (
-                <div className="p-pop" role="menu">
+                <div className="p-pop" role="menu" aria-label="Subtitles" onKeyDown={(e) => menuKeys(e, shut)}>
                   <b>Subtitles</b>
-                  {[{ lang: '', label: 'Off' }, ...tracks].map((t) => <button type="button" role="menuitemradio" aria-checked={captions === t.lang} key={t.lang} onClick={() => { setCaptions(t.lang); keep(t.lang ? { captions: t.lang, captionsOff: false } : { captionsOff: true }); setMenu('') }}>{t.label}{captions === t.lang && <Check width={16} height={16} />}</button>)}
+                  {[{ lang: '', label: 'Off' }, ...tracks].map((t) => <button type="button" role="menuitemradio" aria-checked={captions === t.lang} key={t.lang} onClick={() => { setCaptions(t.lang); keep(t.lang ? { captions: t.lang, captionsOff: false } : { captionsOff: true }); shut() }}>{t.label}{captions === t.lang && <Check width={16} height={16} />}</button>)}
                 </div>
               )}
             </span>
           )}
           <span className="p-menu">
-            <button type="button" onClick={() => setMenu(menu === 'settings' ? '' : 'settings')} aria-label="Speed and picture quality" aria-expanded={menu === 'settings'}><Gear /></button>
+            <button type="button" onClick={(e) => open(e, 'settings')} aria-label="Speed and picture quality" aria-haspopup="menu" aria-expanded={menu === 'settings'}><Gear /></button>
             {menu === 'settings' && (
-              <div className="p-pop two" role="menu">
+              <div className="p-pop two" role="menu" aria-label="Speed and picture quality" onKeyDown={(e) => menuKeys(e, shut)}>
                 {!room && <div><b>Speed</b>{SPEEDS.map((s) => <button type="button" role="menuitemradio" aria-checked={speed === s} key={s} onClick={() => setSpeed(s)}>{s === 1 ? 'Normal' : `${s}×`}{speed === s && <Check width={16} height={16} />}</button>)}</div>}
-                <div><b>Picture</b>{[...film.video.sizes.map(([p]) => p).reverse(), ...(film.video.original ? [0] : [])].map((p) => <button type="button" role="menuitemradio" aria-checked={quality === p} key={p} onClick={() => { pending.current = video.current?.currentTime ?? null; tried.current.clear(); setQuality(p); keep({ quality: p }); setMenu('') }}>{p === 0 ? 'Original' : `${p}p`}{quality === p && <Check width={16} height={16} />}</button>)}</div>
+                <div><b>Picture</b>{[...film.video.sizes.map(([p]) => p).reverse(), ...(film.video.original ? [0] : [])].map((p) => <button type="button" role="menuitemradio" aria-checked={quality === p} key={p} onClick={() => { pending.current = video.current?.currentTime ?? null; tried.current.clear(); setQuality(p); keep({ quality: p }); shut() }}>{p === 0 ? 'Original' : `${p}p`}{quality === p && <Check width={16} height={16} />}</button>)}</div>
               </div>
             )}
           </span>
