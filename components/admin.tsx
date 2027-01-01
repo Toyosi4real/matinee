@@ -59,6 +59,12 @@ function Finder({ label, verb, onPick, taken }: { label: string; verb: string; o
   )
 }
 
+/** A button for what cannot be taken back: the first press asks, the second does it, and going elsewhere calls it off. */
+function Twice({ children, sure, onSure }: { children: ReactNode; sure: string; onSure: () => void }) {
+  const [asked, setAsked] = useState(false)
+  return <button type="button" className={`btn small${asked ? ' main' : ''}`} onBlur={() => setAsked(false)} onClick={() => { if (asked) onSure(); setAsked(!asked) }}><span aria-live="polite">{asked ? sure : children}</span></button>
+}
+
 /** Hiding always asks why, so the reason is there when somebody wonders later where a film went. */
 function HideForm({ film, act, close }: { film: Lite; act: Do; close: () => void }) {
   const [reason, setReason] = useState('')
@@ -95,7 +101,7 @@ function RowCard({ row, at, last, act, move }: { row: RowView; at: number; last:
         </form>
         <span className="ad-row-go">
           <button type="button" role="switch" aria-checked={row.on} aria-label={`Show ${row.title} on the home page`} className="ad-switch" onClick={() => void act({ do: 'row', id: row.id, on: !row.on })}><i /></button>
-          {!row.builtIn && <button type="button" className="btn small" onClick={() => void act({ do: 'drop', id: row.id })}>Remove</button>}
+          {!row.builtIn && <Twice sure="Press again to remove it" onSure={() => void act({ do: 'drop', id: row.id })}>Remove</Twice>}
         </span>
       </div>
       <p className="ad-row-note">
@@ -142,7 +148,7 @@ function HomeTab({ cur, act }: { cur: CurationView; act: Do }) {
         {cur.pins.length < cur.limits.pins && <Finder label="Find a film to feature" verb="Feature" taken={(f) => (f.featured ? 'Already featured' : f.hidden !== null ? 'Hidden' : null)} onPick={(f) => void act({ do: 'pin', id: f.id })} />}
       </section>
       <section className="ad-block">
-        <header className="ad-split"><div><h2>Rows</h2><p>The shelves further down the home page, in this order. Rename them, switch them off, or add a collection you pick by hand.</p></div>{cur.custom && <button type="button" className="btn small" onClick={() => void act({ do: 'reset-rows' })}>Put back as made</button>}</header>
+        <header className="ad-split"><div><h2>Rows</h2><p>The shelves further down the home page, in this order. Rename them, switch them off, or add a collection you pick by hand.</p></div>{cur.custom && <Twice sure="Press again: your rows will be lost" onSure={() => void act({ do: 'reset-rows' })}>Put back as made</Twice>}</header>
         <form className="ad-new" onSubmit={(e) => { e.preventDefault(); if (title.trim()) void act({ do: 'collection', title, line, films: [] }).then((ok) => { if (ok) { setTitle(''); setLine('') } }) }}>
           <label className="ad-input"><input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} placeholder="New collection: its title" aria-label="Title of the new collection" /></label>
           <label className="ad-input"><input value={line} onChange={(e) => setLine(e.target.value)} maxLength={120} placeholder="A line under it (optional)" aria-label="Line under the new collection" /></label>
