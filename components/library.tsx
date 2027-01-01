@@ -7,15 +7,16 @@ import type { Card } from '@/lib/film'
 import { namer, reason } from '@/lib/names'
 import { recommend } from '@/lib/recommend'
 import { tabKeys } from '@/lib/tab-keys'
-import { act, load, pack, unfinished, unpack, useSaved } from '@/lib/store'
+import { act, load, pack, unfinished, unpack, useSaved, useWho } from '@/lib/store'
 import { FilmCard } from './card'
 import { Close, Plus } from './icons'
 
 const TABS = [['for-you', 'For you'], ['continue', 'Continue'], ['later', 'Watch later'], ['liked', 'Liked'], ['lists', 'Lists'], ['history', 'History'], ['not', 'Not for me']] as const
 type Tab = (typeof TABS)[number][0]
 
-/** The library is only in this browser, so clearing the browser or changing computers would lose it. A file is the way to keep it. */
+/** Without an account the library is only in this browser, so clearing the browser or changing computers would lose it. An account or a file is the way to keep it. */
 function Keep() {
+  const { state } = useWho()
   const [note, setNote] = useState('')
   const copy = (): void => {
     const url = URL.createObjectURL(new Blob([pack(load())], { type: 'application/json' }))
@@ -33,7 +34,7 @@ function Keep() {
   }
   return (
     <section className="keep">
-      <div><h2>Keep a copy</h2><p>There is no account: all of this is in this browser and nowhere else. A copy is one small file that brings it back after the browser is cleared, or on another computer.</p></div>
+      <div><h2>Keep a copy</h2><p>{state === 'in' ? 'All of this is in your account, on every device you sign in on. A copy is one small file with everything in it, for you to keep.' : <>All of this is in this browser and nowhere else. <Link href="/sign-up" className="meant">Sign up</Link> and it goes with you to every device. Or save a copy: one small file that brings it back after the browser is cleared, or on another computer.</>}</p></div>
       <div className="keep-go">
         <button type="button" className="btn small" onClick={copy}>Save a copy</button>
         <label className="btn small"><input type="file" accept="application/json,.json" onChange={(e) => { void bring(e.target.files?.[0]); e.target.value = '' }} />Bring a copy back</label>
@@ -61,6 +62,7 @@ function ListName({ list }: { list: { id: string; name: string } }) {
 export function Library() {
   const params = useSearchParams()
   const saved = useSaved()
+  const who = useWho()
   const { data, failed, retry } = useCatalogue()
   // The tab is part of the address, so a reload, the back button and a link such as /library?tab=later all land on it.
   const wanted = params.get('tab') as Tab | null
@@ -69,7 +71,7 @@ export function Library() {
   const [fresh, setFresh] = useState('')
   const [sure, setSure] = useState('')
   const picks = useMemo(() => (data ? recommend(data.films, { liked: saved.liked, disliked: saved.disliked, watched: saved.history.map((h) => h.id) }, reason(data.tree), 24) : []), [data, saved.liked, saved.disliked, saved.history])
-  if (failed) return <div className="empty wrap"><h2>Your library could not be opened</h2><p>What you saved is safe in this browser, but the films themselves could not be loaded. Check your connection and try again.</p><button type="button" className="btn main" onClick={retry}>Try again</button></div>
+  if (failed) return <div className="empty wrap"><h2>Your library could not be opened</h2><p>What you saved is safe, but the films themselves could not be loaded. Check your connection and try again.</p><button type="button" className="btn main" onClick={retry}>Try again</button></div>
   if (!data) return <div className="wrap page-head" role="status"><h1 className="display">My library</h1><p className="muted">Loading…</p></div>
   const name = namer(data.tree)
   const find = (ids: string[]): Card[] => ids.map((id) => data.byId.get(id)).filter((f) => f !== undefined)
@@ -84,9 +86,10 @@ export function Library() {
   return (
     <div className="wrap library">
       <header className="page-head">
-        <p className="eyebrow">Kept in this browser only</p>
+        <p className="eyebrow">{who.state === 'in' ? 'Kept in your account' : who.state === 'out' ? 'Kept in this browser only' : 'Your films'}</p>
         <h1 className="display">My library</h1>
         <div className="chips" role="tablist" aria-label="Parts of your library" onKeyDown={tabKeys}>{TABS.map(([id, label]) => <button type="button" role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} key={id} className={`chip${tab === id ? ' on' : ''}`} onClick={() => setTab(id)}>{label}</button>)}</div>
+        {who.trouble && <p className="who-wrong" role="status">{who.trouble}</p>}
       </header>
       {tab === 'for-you' && (picks.length === 0 ? <div className="empty"><h2>Nothing to go on yet</h2><p>Like a film or watch one, and suggestions appear here. Each one tells you which film and which detail led to it.</p><Link href="/browse" className="btn main">Browse the films</Link></div>
         : <div className="grid">{picks.map((p) => <FilmCard key={p.film.id} film={p.film} genre={genre(p.film)} why={`You ${saved.liked.includes(p.because.film.id) ? 'liked' : 'watched'} ${p.because.film.title}: ${p.because.share}`} />)}</div>)}

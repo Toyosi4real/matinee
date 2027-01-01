@@ -11,7 +11,8 @@ A film website. Free films play in full in its own player; new films and series 
 - **Tonight.** Say how long you have ("2h30", or "until 23:15") and what you are in the mood for, and Matinee plans the film night from the free films: a short to open, the main feature last, intermissions between, with the time each film starts and ends and a line on why it was picked. The films are chosen to fill the time as closely as they can without running over. Swap any film for another that still fits, lock one and plan again around it, reshuffle, share the night as a link, or press Start the night and it plays in order with a countdown between films.
 - **Double bill.** Every new film is paired with a free classic to watch after it, with the reason for the pairing.
 - **My sources.** Add a service you use once (a name and a search address) and it appears on every film. Or play a file from your own device.
-- A feed of film moments and new trailers to flick through, voice search, watch history, watch later, lists, likes, and suggestions that say why each film was picked. All of it is kept in your browser; there are no accounts. My library can save it all to a file and bring it back, in this browser or another.
+- A feed of film moments and new trailers to flick through, voice search, watch history, watch later, lists, likes, and suggestions that say why each film was picked. Without an account all of it is kept in your browser. My library can save it all to a file and bring it back, in this browser or another.
+- **Accounts, if you want one.** Sign up with a name, an email address and a password, and your library and the place you stopped in each film are there on every device you sign in on. Watching, searching and everything else stays open without an account.
 - A player with quality, speed, subtitles, picture in picture, keyboard control, media keys and the lock screen, and resume.
 
 ## Run it
@@ -40,6 +41,30 @@ cp .env.example .env.local
 ```
 
 and put the key after `TMDB_KEY=`. The file is ignored by git.
+
+## Accounts
+
+Press **Sign in** at the top of any page, then **Sign up**. There is no email to confirm: you are signed in at once. The same button then shows your initial and opens your account, where you can change your name or password, sign out here or everywhere, and delete the account with everything in it.
+
+**What an account keeps.** Likes, “Not for me”, watch later, lists, watch history and the place you stopped in each film. Each account sees only its own. Volume, picture quality and the light or dark theme belong to the device and stay there. So do sources you added yourself: they stay in the browser you added them in, and each account on that browser has its own list.
+
+**What happens to what you had before.** Nothing is lost and nothing becomes visible to others. Everything saved without an account stays in your browser and keeps working there. When you sign up or sign in, what that browser holds is added to your account, and it is removed from the browser only once the server has it. So on a shared computer, what was saved there without an account goes to whoever signs in there first.
+
+**In a watch-together room** the name of your account is shown. The room server takes it only from the website, on a signed pass that is good for one room and two minutes. Anybody else can still join under any name, and is marked as a guest.
+
+**How it is protected.** Passwords are kept only as salted scrypt hashes. The browser holds a random key that scripts cannot read and that lasts thirty days from the last visit; the server stores only a hash of it. Wrong passwords are slowed down by address and by account, and every change must come from a page of the site itself. On a public server, run the site behind HTTPS.
+
+Accounts are in one SQLite file, `data/accounts/accounts.db`, made the first time somebody signs up. It is not in git: back it up, and keep it private. Set `ACCOUNTS_DATA` to keep the folder somewhere else.
+
+**A forgotten password.** Matinee sends no email, so whoever runs the site gives the account a new one:
+
+```bash
+npm run password -- ann@example.com
+```
+
+It asks for the new password without showing it, and signs the account out everywhere.
+
+`npm start` makes the key for the room passes by itself. If you run the two servers separately, give both the same `ROOMS_KEY`, at least 32 random characters; without it everybody in a room is a guest.
 
 ## The control room
 
@@ -83,7 +108,7 @@ The room server takes part too. `npm start` hands it the same key, and it lists 
 
 | Part | Language | Where |
 | --- | --- | --- |
-| Website, player, search, suggestions, night planner, control room | TypeScript (Next.js, React) | `app/`, `components/`, `lib/` |
+| Website, player, search, suggestions, night planner, accounts, control room | TypeScript (Next.js, React) | `app/`, `components/`, `lib/` |
 | Watch-together rooms and remembered reactions | Go | `rooms/` |
 | Catalogue and subtitle collection | Python | `catalogue/` |
 
@@ -115,7 +140,7 @@ The first two need Python 3 and no packages; the third runs on Node. They fetch 
 npm run check
 ```
 
-runs the type check, the tests (`test/`), the Go tests with the race detector, and a production build.
+runs the type check, the tests (`test/`), the Go tests with the race detector, a production build, and then the account tests against that build (`test/site/`).
 
 ## Limits, honestly
 
@@ -125,7 +150,10 @@ runs the type check, the tests (`test/`), the Go tests with the race detector, a
 - Sources and availability come from JustWatch through TMDB and can be out of date. Matinee does not host or embed streams of films it has no right to show; outside sources, including the ones you add yourself, open on the service itself.
 - Tonight plans from running times, moods and how well known a film is. It has not watched the films, so a pairing can be odd; that is what Swap is for. With narrow wishes (one mood, one language, one decade) there may be minutes to spare, and the page says how many. Watch together opens a room on the first film of the night: a room holds one film.
 - Reactions and rooms live in the memory of one small server. It is built for a group of friends, not for a million viewers.
-- The control room has one key and no separate accounts: everyone who has the key can do everything, and the activity log cannot say who did what. Wrong tries are counted in the memory of the server, so the count starts again when it restarts.
+- There is no “forgot password” by email, and an email address is not checked to be yours. Somebody who forgets their password needs whoever runs the site.
+- Wrong passwords are counted in the memory of the server, so the count starts again when it restarts. Behind more than one proxy, everybody who comes through the last one counts as one address.
+- Changes made while the server cannot be reached wait in the open page. They are lost if the page is closed before the connection comes back.
+- The control room has one key and has nothing to do with the accounts people sign up for: everyone who has the key can do everything, and the activity log cannot say who did what. Wrong tries are counted in the memory of the server, so the count starts again when it restarts.
 - Voice search depends on the browser (Chrome, Edge and Safari have it).
 
 ## Credits

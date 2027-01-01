@@ -40,4 +40,7 @@ export const Share = icon(<path d="M12 15V4M8 7.500 12 3.500l4 4M6 11H5v9.500h14
 export const Send = icon(<path d="M4 12h15M13 6l6 6-6 6" />)
 export const Moon = icon(<path d="M19.500 14.200A8 8 0 0 1 9.800 4.500a8 8 0 1 0 9.700 9.700Z" />)
 export const Lock = icon(<><rect x="5" y="10.500" width="14" height="9.500" rx="2" /><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500" /></>)
+export const Person = icon(<><circle cx="12" cy="8.200" r="3.700" /><path d="M4.800 20c.7-4 3.500-6 7.200-6s6.500 2 7.200 6" /></>)
+export const Shown = icon(<><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z" /><circle cx="12" cy="12" r="2.800" /></>)
+export const Hidden = icon(<><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z" /><circle cx="12" cy="12" r="2.800" /><path d="m4 20 16-16" /></>)
 export const Swap = icon(<path d="M4 8h14m-3.500-3.500L18 8l-3.500 3.500M20 16H6m3.500-3.500L6 16l3.500 3.500" />)

@@ -2,8 +2,8 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { clock, type Film } from '@/lib/film'
-import { ROOMS, useRoom } from '@/lib/room'
-import { act, useSaved } from '@/lib/store'
+import { marked, ROOMS, useRoom } from '@/lib/room'
+import { act, useSaved, useWho } from '@/lib/store'
 import { Check, Send } from './icons'
 import { ReactionBar } from './echoes'
 import { JoinRoom } from './join-room'
@@ -11,13 +11,16 @@ import { Player } from './player'
 
 export function RoomView({ code }: { code: string }) {
   const saved = useSaved()
+  const { state: who, account } = useWho()
+  // Whether this person came in with their account. Signing out in another tab does not throw them out of the room.
+  const [known, setKnown] = useState(false)
   const [film, setFilm] = useState<Film | null>(null)
   const [problem, setProblem] = useState('')
   const [name, setName] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const [text, setText] = useState('')
   const [copied, setCopied] = useState<'' | 'yes' | 'no'>('')
-  const room = useRoom(code, film ? name : null)
+  const room = useRoom(code, film ? name : null, known)
   const talk = useRef<HTMLDivElement>(null)
   // Whether the newest message is in view. Somebody reading back must not be pulled down by the next one.
   const low = useRef(true)
@@ -42,12 +45,14 @@ export function RoomView({ code }: { code: string }) {
   if (!film) return <div className="empty wrap" role="status"><p className="muted">Finding the room…</p></div>
   if (!name) {
     return (
-      <form className="empty wrap join" onSubmit={(e) => { e.preventDefault(); const n = draft.trim() || 'Guest'; act.name(n); setName(n) }}>
+      <form className="empty wrap join" onSubmit={(e) => { e.preventDefault(); if (account) { setKnown(true); setName(account.name); return } const n = draft.trim() || 'Guest'; act.name(n); setName(n) }}>
         <p className="eyebrow">Watch together · room {code}</p>
         <h1 className="display">{film.title}</h1>
         <p>Everyone in the room sees the same moment of the film. When one of you pauses, it pauses for all.</p>
-        <label>What should the others call you?<input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={24} placeholder="Your name" autoFocus /></label>
+        {account ? <p>The others see you as <b>{account.name}</b>, the name of your account.</p>
+          : <label>What should the others call you?<input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={24} placeholder="Your name" autoFocus /></label>}
         <button type="submit" className="btn main">Join the room</button>
+        {who === 'out' && <p>Have an account? <Link href={`/sign-in?next=/room/${code}`} className="meant">Sign in</Link> to join with its name.</p>}
       </form>
     )
   }
@@ -74,11 +79,11 @@ export function RoomView({ code }: { code: string }) {
         {copied === 'no' && <p className="muted" role="status">The link could not be copied. Copy this page&rsquo;s address from the address bar instead.</p>}
         <p className={`room-state ${room.status}`} role="status">{room.status === 'open' ? (room.state?.holding ? 'Waiting for someone to load' : room.state?.playing ? `Playing${room.state.by ? ` · started by ${room.state.by}` : ''}` : room.state?.by ? `Paused by ${room.state.by}` : 'Ready when you are. Press play.') : room.status === 'again' ? 'Connection lost. Joining again…' : 'Joining…'}</p>
         <ul className="room-people" aria-label="People in this room">
-          {room.people.map((p) => <li key={p.id}><i className={p.ready ? 'ok' : ''} />{p.name}{p.id === room.you && <small>you</small>}{!p.ready && <small>loading</small>}</li>)}
+          {room.people.map((p) => <li key={p.id}><i className={p.ready ? 'ok' : ''} />{p.name}{marked(p) && <small>guest</small>}{p.id === room.you && <small>you</small>}{!p.ready && <small>loading</small>}</li>)}
         </ul>
         <div className="room-chat" aria-live="polite" ref={talk} onScroll={(e) => { const el = e.currentTarget; low.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60 }}>
           {room.chat.length === 0 && <p className="muted">Say hello, or react with the buttons under the film. Reactions are remembered, without names, and play again for whoever watches this film next.</p>}
-          {room.chat.map((c, i) => <p key={i}><b>{c.name}</b><time>{clock(c.film)}</time><span>{c.text}</span></p>)}
+          {room.chat.map((c, i) => <p key={i}><b>{c.name}{marked(c) && <small>guest</small>}</b><time>{clock(c.film)}</time><span>{c.text}</span></p>)}
         </div>
         <form className="room-say" onSubmit={(e) => { e.preventDefault(); if (text.trim() && room.status === 'open') { low.current = true; room.say(text); setText('') } }}>
           <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="Message the room" aria-label="Message the room" />

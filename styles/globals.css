@@ -693,3 +693,28 @@ body:has(.moments) { --bg: #0c0b14; --bg2: #14121f; --bg3: #1e1b2e; --bg4: #2b27
   .ad-row-top { grid-template-columns: auto minmax(0, 1fr); } .ad-row-go { grid-column: 2; } .ad-split { flex-direction: column; }
   .ad-log li { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; } .ad-log li span { grid-column: 1 / -1; } .ad-new .btn { flex: 1 1 100%; }
 }
+
+/* Accounts: the button in the header, signing up and in, and the account page */
+.me, .me-in { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 40px; border-radius: 99px; font-weight: 700; margin-left: -10px; transition: background .2s, border-color .2s, transform .2s var(--ease); }
+.me { width: 40px; background: var(--accent); color: var(--on-accent); font-size: 17px; font-weight: 800; font-stretch: 80%; } .me:hover { transform: scale(1.06); }
+.me-in { gap: 7px; padding: 0 16px 0 12px; border: 1px solid var(--line2); font-size: 14px; white-space: nowrap; } .me-in:hover { background: var(--line); border-color: var(--ink2); } .me-in.wait { visibility: hidden; }
+.who { gap: 18px; animation: settle .45s var(--ease) both; }
+.who > p:not(.eyebrow) { max-width: 52ch; }
+.who-field { display: grid; gap: 7px; width: min(100%, 400px); } .who-field label { font-weight: 600; }
+.who-box { position: relative; display: block; } .who-box input { width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg2); padding: 0 14px; outline: 0; font-size: 16px; transition: border-color .15s, box-shadow .15s; }
+.who-box input:focus { border-color: var(--accent-text); box-shadow: 0 0 0 1px var(--accent-text); } .who-box input[aria-invalid] { border-color: var(--hot); } .who-box input[aria-invalid]:focus { box-shadow: 0 0 0 1px var(--hot); }
+.who-box input:has(+ button) { padding-right: 52px; } .who-box input::-ms-reveal { display: none; }
+.who-box input:-webkit-autofill { -webkit-text-fill-color: var(--ink); caret-color: var(--ink); box-shadow: 0 0 0 99px var(--bg3) inset; }
+.who-box button { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; border-radius: 9px; display: grid; place-items: center; color: var(--ink2); } .who-box button:hover { color: var(--ink); background: var(--line); } .who-box button[aria-pressed='true'] { color: var(--accent-text); }
+.who-field .who-hint, .who-card .who-hint { color: var(--ink2); font-size: 13.5px; } .who-wrong, .empty .who-wrong, .page-head > .who-wrong { color: var(--hot); font-size: 14.5px; font-weight: 650; }
+.who .btn.main { min-width: 150px; } .btn[aria-disabled='true'] { opacity: .6; cursor: default; }
+.empty .who-along { display: flex; align-items: flex-start; gap: 8px; color: var(--ink); font-size: 14.5px; font-weight: 600; } .who-along svg { flex: none; margin-top: 2px; color: var(--accent-text); }
+.who-page { padding-bottom: 40px; } .who-page .display { overflow-wrap: anywhere; }
+.who-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; max-width: 1080px; }
+.who-card { display: grid; gap: 16px; align-content: start; justify-items: start; padding: clamp(18px, 2.4vw, 28px); border-radius: 22px; border: 1px solid var(--line); background: var(--bg2); min-width: 0; } .who-card .who-box input { background: var(--bg); }
+.who-card h2 { font-size: 21px; font-weight: 750; font-stretch: 88%; letter-spacing: -.01em; } .who-card header p { color: var(--ink2); margin-top: 3px; max-width: 60ch; }
+.who-card.danger { border-color: color-mix(in srgb, var(--hot) 35%, #0000); } .who-card.danger .btn { color: var(--hot); border-color: color-mix(in srgb, var(--hot) 45%, #0000); }
+.who-done { color: var(--accent-text); font-size: 14px; font-weight: 600; } .who-done:empty { display: none; }
+.room-chat b small { margin-left: 6px; color: var(--ink3); font-weight: 500; }
+@media (max-width: 860px) { .who-cards { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .me { margin-left: -6px; } .me-in { width: 40px; padding: 0; margin-left: -6px; } .me-in span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .who { padding-block: 40px; } .who .btn.main { width: min(100%, 400px); } }

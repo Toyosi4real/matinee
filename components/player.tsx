@@ -6,7 +6,7 @@ import { nextSize } from '@/lib/picture'
 import { follow, type Room } from '@/lib/room'
 import { Echoes } from './echoes'
 import { MOMENT } from './scenes'
-import { act, load } from '@/lib/store'
+import { act, load, ready } from '@/lib/store'
 import { menuKeys } from '@/lib/tab-keys'
 import { Back10, Captions, Check, Full, Gear, Mini, Mute, Pause, Play, Skip10, Sound, Unfull } from './icons'
 
@@ -73,10 +73,21 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
     setVolume(p.volume); setMuted(p.muted); tried.current.clear(); setQuality(pick(film, p.quality))
     setCaptions(captionsAtStart(tracks, p.captions, p.captionsOff))
     if (!roomRef.current) {
-      const seen = load().history.find((h) => h.id === film.id)
+      let live = true
+      // The place this film was left at, once it is known whose history to look in. By then somebody may have begun to watch, and is not moved.
+      const resume = (): boolean => {
+        const seen = load().history.find((h) => h.id === film.id)
+        const v = video.current
+        if (!live || !seen || seen.seconds <= 20 || seen.seconds >= seen.length * 0.94 || (v && v.currentTime > 5)) return false
+        if (v?.getAttribute('src')) v.currentTime = seen.seconds; else pending.current = seen.seconds
+        setResumed(seen.seconds); setTime(seen.seconds)
+        return true
+      }
       if (startAt !== undefined && startAt >= 0 && startAt < film.video.seconds) { pending.current = startAt; setTime(startAt) }
-      else if (seen && seen.seconds > 20 && seen.seconds < seen.length * 0.94) { pending.current = seen.seconds; setResumed(seen.seconds); setTime(seen.seconds) }
+      else if (!resume()) void ready.then(resume)
+      return () => { live = false }
     }
+    return undefined
   }, [film, tracks, startAt])
 
   // The address names another moment while this film is already open, for example with the back button.
@@ -188,7 +199,9 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
     // Kept here because the element is gone from the ref by the time the page is left, and that is when the last save is made.
     const v = video.current
     // Opening a film and leaving again is not watching it, so a place that has not moved is not saved again.
-    let last = load().history.find((h) => h.id === film.id)?.seconds ?? 0
+    const before = (): number => load().history.find((h) => h.id === film.id)?.seconds ?? 0
+    let last = before()
+    void ready.then(() => { if (last === 0) last = before() })
     // Looking into a room for a moment must not take the place of where somebody had got to by themself. After a minute they are watching.
     let watched = 0
     const save = (): void => { if ((!roomRef.current || watched >= 12) && v && v.currentTime > 5 && v.duration && Math.abs(v.currentTime - last) >= 1) { last = v.currentTime; act.progress(film.id, Math.floor(v.currentTime), Math.floor(v.duration)) } }

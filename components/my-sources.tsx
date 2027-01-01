@@ -1,9 +1,9 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { fill, read, valid, type Mine } from '@/lib/my-sources'
+import { sourcesKey, useWho } from '@/lib/store'
 import { Close, Play } from './icons'
 
-const KEY = 'matinee-sources'
 const EXAMPLES: Mine[] = [
   { name: 'YouTube', url: 'https://www.youtube.com/results?search_query={title}+{year}' },
   { name: 'Internet Archive', url: 'https://archive.org/search?query={title}' },
@@ -15,15 +15,17 @@ const EXAMPLES: Mine[] = [
  * They are kept in this browser only and open on the service itself.
  */
 export function MySources({ title, year, from }: { title: string; year: number | string; from: number }) {
+  // Each account on this browser has its own list, and so has whoever is not signed in.
+  const owner = useWho().account?.id
   const [mine, setMine] = useState<Mine[]>([])
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
   const [file, setFile] = useState<{ src: string; name: string } | null>(null)
   const picker = useRef<HTMLInputElement>(null)
-  useEffect(() => { try { setMine(read(localStorage.getItem(KEY))) } catch { /* storage is blocked: start with none */ } }, [])
+  useEffect(() => { try { setMine(read(localStorage.getItem(sourcesKey()))) } catch { /* storage is blocked: start with none */ } }, [owner])
   useEffect(() => () => { if (file) URL.revokeObjectURL(file.src) }, [file])
-  const keep = (list: Mine[]): void => { setMine(list); try { localStorage.setItem(KEY, JSON.stringify(list)) } catch { /* storage is full or blocked: the source still works until the tab closes */ } }
+  const keep = (list: Mine[]): void => { setMine(list); try { localStorage.setItem(sourcesKey(), JSON.stringify(list)) } catch { /* storage is full or blocked: the source still works until the tab closes */ } }
   const address = url.trim() && !/^https?:\/\//i.test(url.trim()) ? `https://${url.trim()}` : url.trim()
   const ok = name.trim().length > 0 && valid(address)
   return (

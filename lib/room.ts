@@ -8,8 +8,9 @@ export function codeIn(text: string): string | null {
   return /^[A-Z0-9]{6}$/.test(code) ? code : null
 }
 export interface RoomState { film: string; playing: boolean; position: number; at: number; by: string; holding: boolean }
-export interface Person { id: number; name: string; ready: boolean }
-export interface ChatLine { name: string; text: string; film: number; at: number }
+/** `signedIn` is said by the room server, which has checked it. Everybody else is a guest, whatever they call themself. */
+export interface Person { id: number; name: string; ready: boolean; signedIn?: boolean }
+export interface ChatLine { name: string; signedIn?: boolean; text: string; film: number; at: number }
 export interface Echo { t: number; k: string }
 export interface Burst extends Echo { name: string; n: number }
 export type Status = 'connecting' | 'open' | 'again' | 'full' | 'gone'
@@ -46,7 +47,18 @@ export interface Room {
   play: (position: number) => void; pause: (position: number) => void; seek: (position: number) => void; stalled: () => void; ready: () => void; say: (text: string) => void; react: (kind: string) => void
 }
 
-export function useRoom(code: string, name: string | null): Room {
+/** True for somebody who should be marked as a guest. "Guest", "Guest 2" and "Ann (guest)" say so already. */
+export const marked = (p: { name: string; signedIn?: boolean }): boolean => !p.signedIn && !/^Guest( \d+)?$|\(guest\)$/.test(p.name)
+
+/** A pass with the account's name for one room. Empty when nobody is signed in, and the room then takes the person for a guest. */
+async function askPass(room: string): Promise<string> {
+  try {
+    const r = await fetch('/api/account/room-pass', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room }) })
+    return r.ok ? ((await r.json()) as { pass: string }).pass : ''
+  } catch { return '' }
+}
+
+export function useRoom(code: string, name: string | null, signedIn = false): Room {
   const [status, setStatus] = useState<Status>('connecting')
   const [state, setState] = useState<RoomState | null>(null)
   const [people, setPeople] = useState<Person[]>([])
@@ -64,8 +76,11 @@ export function useRoom(code: string, name: string | null): Room {
     let tries = 0
     let again: ReturnType<typeof setTimeout>
     let ping: ReturnType<typeof setInterval>
-    const open = (): void => {
-      const ws = new WebSocket(`${ROOMS.replace(/^http/, 'ws')}/rooms/${encodeURIComponent(code)}/live?name=${encodeURIComponent(name)}`)
+    // A pass lasts two minutes, so every connection asks for its own.
+    const open = async (): Promise<void> => {
+      const pass = signedIn ? await askPass(code) : ''
+      if (closed) return
+      const ws = new WebSocket(`${ROOMS.replace(/^http/, 'ws')}/rooms/${encodeURIComponent(code)}/live?name=${encodeURIComponent(name)}${pass && `&pass=${encodeURIComponent(pass)}`}`)
       socket.current = ws
       const beat = (): void => { if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'ping', sent: performance.now() })) }
       ws.onopen = () => { tries = 0; best.current = Infinity; beat(); setTimeout(beat, 400); setTimeout(beat, 1200); ping = setInterval(beat, 5000) }
@@ -91,13 +106,13 @@ export function useRoom(code: string, name: string | null): Room {
         void fetch(`${ROOMS}/rooms/${encodeURIComponent(code)}`).then((r) => {
           if (closed) return
           if (r.status === 404) { setStatus('gone'); return }
-          setStatus('again'); again = setTimeout(open, Math.min(8000, 800 * 2 ** tries++))
-        }, () => { if (!closed) { setStatus('again'); again = setTimeout(open, Math.min(8000, 800 * 2 ** tries++)) } })
+          setStatus('again'); again = setTimeout(() => void open(), Math.min(8000, 800 * 2 ** tries++))
+        }, () => { if (!closed) { setStatus('again'); again = setTimeout(() => void open(), Math.min(8000, 800 * 2 ** tries++)) } })
       }
     }
-    open()
+    void open()
     return () => { closed = true; clearTimeout(again); clearInterval(ping); socket.current?.close() }
-  }, [code, name])
+  }, [code, name, signedIn])
 
   const send = useCallback((m: object): void => { if (socket.current?.readyState === 1) socket.current.send(JSON.stringify(m)) }, [])
   const seek = useMemo(() => paced((position: number) => send({ type: 'seek', position }), 200), [send])

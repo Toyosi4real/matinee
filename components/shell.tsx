@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { score } from '@/lib/browse'
 import { loadCatalogue, type Catalogue } from '@/lib/cards'
 import { ROOMS } from '@/lib/room'
-import { Close, Grid, Home, Mic, Moon, Reel, Saved, Search, Shelf, Star, Sun } from './icons'
+import { useWho } from '@/lib/store'
+import { Close, Grid, Home, Mic, Moon, Person, Reel, Saved, Search, Shelf, Star, Sun } from './icons'
 import { Still } from './still'
 
 const NAV = [
@@ -120,6 +121,14 @@ function Theme() {
   return <button type="button" className="round" onClick={flip} aria-label="Switch between light and dark"><Sun /></button>
 }
 
+/** Until it is known who is here, the button keeps its place but is not shown: "Sign in" must not flash at somebody who is signed in. */
+function Me() {
+  const { state, account } = useWho()
+  const path = usePathname()
+  if (account) return <Link href="/account" className="me" aria-label={`Your account, ${account.name}`} title={account.name} aria-current={path === '/account' ? 'page' : undefined}>{[...account.name][0]!.toUpperCase()}</Link>
+  return <Link href="/sign-in" className={`me-in${state === 'asking' ? ' wait' : ''}`} aria-current={path === '/sign-in' ? 'page' : undefined}><Person width={18} height={18} /><span>Sign in</span></Link>
+}
+
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname()
   const bare = path.startsWith('/moments')
@@ -140,6 +149,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </nav>
         <SearchBox />
         <Theme />
+        <Me />
       </header>
       <main id="main">{children}</main>
       {!bare && (
