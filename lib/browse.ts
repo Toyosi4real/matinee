@@ -92,7 +92,17 @@ const noise = (id: string, seed: number): number => {
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619)
   return (h ^ (h >>> 13)) >>> 0
 }
-const byTitle = (a: Card, b: Card): number => a.title.replace(/^(the|a|an) /i, '').localeCompare(b.title.replace(/^(the|a|an) /i, ''), 'en', { numeric: true })
+/** The place of every film in the alphabet, "The", "A" and "An" apart. Comparing two titles properly is slow, and every sort falls back on it for films that are level, so the whole list is put in order once. */
+const places = new WeakMap<Card, number>()
+const alphabet = new Intl.Collator('en', { numeric: true })
+function shelve(films: Card[]): void {
+  if (films.every((f) => places.has(f))) return
+  films.map((film) => ({ film, title: film.title.replace(/^(the|a|an) /i, '') })).sort((a, b) => alphabet.compare(a.title, b.title)).forEach((x, i, all) => {
+    const last = all[i - 1]
+    places.set(x.film, last && alphabet.compare(last.title, x.title) === 0 ? places.get(last.film)! : i)
+  })
+}
+const byTitle = (a: Card, b: Card): number => places.get(a)! - places.get(b)!
 const ORDER: Record<Sort, (seed: number) => (a: Card, b: Card) => number> = {
   popular: () => (a, b) => b.fame - a.fame, newest: () => (a, b) => b.year - a.year, oldest: () => (a, b) => a.year - b.year,
   longest: () => (a, b) => b.minutes - a.minutes, shortest: () => (a, b) => a.minutes - b.minutes, az: () => byTitle, za: () => (a, b) => byTitle(b, a),
@@ -103,6 +113,7 @@ const ORDER: Record<Sort, (seed: number) => (a: Card, b: Card) => number> = {
 export interface Result { films: Card[]; counts: Record<Group, Map<string, number>>; total: number }
 
 export function browse(all: Card[], q: Query): Result {
+  shelve(all)
   const counts = Object.fromEntries(GROUPS.map((g) => [g, new Map<string, number>()])) as Record<Group, Map<string, number>>
   const films: Card[] = []
   const scores = new Map<string, number>()
