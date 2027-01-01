@@ -301,8 +301,8 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
         </div>
         <div className="p-row">
           <button type="button" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause /> : <Play />}</button>
-          <button type="button" className="p-wide" onClick={() => seek(time - 10)} aria-label="Back 10 seconds"><Back10 /></button>
-          <button type="button" className="p-wide" onClick={() => seek(time + 10)} aria-label="Forward 10 seconds"><Skip10 /></button>
+          <button type="button" onClick={() => seek(time - 10)} aria-label="Back 10 seconds"><Back10 /></button>
+          <button type="button" onClick={() => seek(time + 10)} aria-label="Forward 10 seconds"><Skip10 /></button>
           <span className="p-vol">
             <button type="button" onClick={() => sound(muted || volume === 0)} aria-label={muted || volume === 0 ? 'Turn sound on' : 'Mute'}>{muted || volume === 0 ? <Mute /> : <Sound />}</button>
             <input type="range" min="0" max="1" step="0.05" value={muted ? 0 : volume} aria-label="Volume" onChange={(e) => { const n = Number(e.target.value); setVolume(n); setMuted(n === 0); keep({ volume: n, muted: n === 0 }) }} />
