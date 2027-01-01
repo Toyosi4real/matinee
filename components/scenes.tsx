@@ -40,7 +40,8 @@ export function SceneSearch({ film }: { film: string }) {
       <h2 className="sub">Find a moment</h2>
       <label className="scene-box"><Search width={18} height={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type something that is said in this film" aria-label="Search inside this film" maxLength={120} /></label>
       {failed && <p className="muted" role="status">The search did not answer. Check your connection and type again.</p>}
-      {scenes && (scenes.length === 0 ? <p className="muted">Nobody says that in this film.</p> : <div className="scenes">{scenes.map((s) => <SceneLine key={s.seconds} scene={s} q={q} />)}</div>)}
+      <span className="unseen" role="status">{scenes && (scenes.length === 0 ? 'Nobody says that in this film' : `${scenes.length} ${scenes.length === 1 ? 'moment' : 'moments'}`)}</span>
+      {scenes && (scenes.length === 0 ? <p className="muted" aria-hidden="true">Nobody says that in this film.</p> : <div className="scenes">{scenes.map((s) => <SceneLine key={s.seconds} scene={s} q={q} />)}</div>)}
     </section>
   )
 }
