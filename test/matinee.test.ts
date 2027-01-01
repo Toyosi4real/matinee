@@ -12,7 +12,7 @@ import { fill, read, valid } from '../lib/my-sources.ts'
 import { namer, reason } from '../lib/names.ts'
 import { lines } from '../lib/poster.ts'
 import { alike, recommend } from '../lib/recommend.ts'
-import { codeIn, follow, target } from '../lib/room.ts'
+import { codeIn, follow, paced, target } from '../lib/room.ts'
 import { findScenes, marked, plain, type Script } from '../lib/scenes.ts'
 import { isOurStill, stillUrl } from '../lib/still.ts'
 import { didYouMean, distance } from '../lib/spelling.ts'
@@ -226,6 +226,20 @@ test('a room clock: everyone works out the same moment', () => {
 test('a room code is read however it was typed or pasted', () => {
   for (const text of ['ABC234', ' abc234 ', 'abc 234', 'ABC-234', 'http://localhost:4800/room/abc234', 'localhost:4800/room/ABC234?x=1']) assert.equal(codeIn(text), 'ABC234', text)
   for (const text of ['', 'ABC23', 'ABC2345', 'ABC23!', 'http://localhost:4800/film/Q1', 'https://example.com']) assert.equal(codeIn(text), null, text)
+})
+
+test('dragging along the film sends the room a few places, and always the last one', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const sent: number[] = []
+  const seek = paced((n: number) => sent.push(n), 200)
+  for (let n = 1; n <= 60; n++) { seek(n); t.mock.timers.tick(16) } // a drag of about a second, at sixty places a second
+  assert.ok(sent.length <= 6 && sent[0] === 1, sent.join())
+  const rest = (): void => { for (let i = 0; i < 5; i++) t.mock.timers.tick(200) }
+  rest()
+  assert.equal(sent.at(-1), 60)
+  const before = sent.length
+  seek(70); seek(71); seek.stop(); rest()
+  assert.deepEqual(sent.slice(before), [70]) // the film was paused before the last place was sent
 })
 
 test('a room does not start the film again when it has ended', () => {

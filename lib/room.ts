@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 export const ROOMS = process.env.NEXT_PUBLIC_ROOMS ?? ''
 /** A room code out of whatever was typed or pasted: "abc 234", "ABC-234", or the whole invite link. Null when there is none in it. */
@@ -28,6 +28,17 @@ export function follow(s: RoomState, offset: number, video: { at: number; length
   const over = want >= end
   const to = Math.min(want, end)
   return { seek: Math.abs(video.at - to) > (s.playing ? 0.8 : 0.08) ? to : null, play: s.playing && video.paused && !over, pause: !s.playing && !video.paused }
+}
+
+/**
+ * Passes on at most one value every `gap` milliseconds, and always the last one. Dragging along the film's bar asks for a new place
+ * sixty times a second; the room server ends a connection that talks that much.
+ */
+export function paced<T>(send: (value: T) => void, gap: number): ((value: T) => void) & { stop: () => void } {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let waiting: { value: T } | null = null
+  const rest = (): void => { timer = setTimeout(() => { timer = undefined; if (waiting) { const { value } = waiting; waiting = null; send(value); rest() } }, gap) }
+  return Object.assign((value: T): void => { if (timer) waiting = { value }; else { send(value); rest() } }, { stop: () => { clearTimeout(timer); timer = undefined; waiting = null } })
 }
 
 export interface Room {
@@ -89,10 +100,13 @@ export function useRoom(code: string, name: string | null): Room {
   }, [code, name])
 
   const send = useCallback((m: object): void => { if (socket.current?.readyState === 1) socket.current.send(JSON.stringify(m)) }, [])
+  const seek = useMemo(() => paced((position: number) => send({ type: 'seek', position }), 200), [send])
+  useEffect(() => seek.stop, [seek])
   return {
     status, state, people, chat, you, offset, burst,
-    play: useCallback((position) => send({ type: 'play', position }), [send]), pause: useCallback((position) => send({ type: 'pause', position }), [send]),
-    seek: useCallback((position) => send({ type: 'seek', position }), [send]), stalled: useCallback(() => send({ type: 'stalled' }), [send]),
+    // Play and pause say where the film is, so a seek that is still waiting would undo them.
+    play: useCallback((position) => { seek.stop(); send({ type: 'play', position }) }, [send, seek]), pause: useCallback((position) => { seek.stop(); send({ type: 'pause', position }) }, [send, seek]),
+    seek, stalled: useCallback(() => send({ type: 'stalled' }), [send]),
     ready: useCallback(() => send({ type: 'ready' }), [send]), say: useCallback((text) => send({ type: 'chat', text }), [send]), react: useCallback((kind) => send({ type: 'react', text: kind }), [send]),
   }
 }
