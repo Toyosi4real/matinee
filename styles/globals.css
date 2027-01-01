@@ -116,7 +116,8 @@ img, video, svg { display: block; }
 .row-head p { color: var(--ink2); font-size: 14px; }
 .row-arrows { display: flex; gap: 6px; }
 .row-arrows button { width: 36px; height: 36px; border-radius: 99px; border: 1px solid var(--line2); display: grid; place-items: center; color: var(--ink2); }
-.row-arrows button:hover { color: var(--ink); border-color: var(--ink2); }
+.row-arrows button { transition: opacity .2s; } .row-arrows button[aria-disabled='true'] { opacity: .35; cursor: default; }
+.row-arrows button:not([aria-disabled='true']):hover { color: var(--ink); border-color: var(--ink2); }
 .row-track { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(210px, 19vw, 300px); gap: 16px; overflow-x: auto; padding: 6px max(var(--pad), calc((100vw - 1680px) / 2 + var(--pad))) 10px; scroll-snap-type: x proximity; scroll-padding-inline: var(--pad); scrollbar-width: none; overscroll-behavior-x: contain; }
 .row-track::-webkit-scrollbar { display: none; }
 .row-track > * { scroll-snap-align: start; }
