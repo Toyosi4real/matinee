@@ -39,7 +39,9 @@ const env = { NEXT_PUBLIC_ROOMS: rooms ? `http://localhost:${roomsPort}` : '', N
 const made = (name: string): string | null => { try { return fs.readFileSync(path.join(root, '.next', name), 'utf8') } catch { return null } }
 const mark = (): string => `${made('BUILD_ID')} ${env.NEXT_PUBLIC_ROOMS}`
 if (!dev && (made('BUILD_ID') === null || made('built-for') !== mark())) {
-  execFileSync(process.execPath, [next, 'build'], { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } })
+  try {
+    execFileSync(process.execPath, [next, 'build'], { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } })
+  } catch { console.error('The website could not be built, so it was not started. The reason is above.'); stop(1) }
   fs.writeFileSync(path.join(root, '.next/built-for'), mark())
 }
 // ROOMS_URL tells the running site where the room server is, even when the pages were built for another address.
