@@ -3,6 +3,7 @@ import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { parseEnv } from 'node:util'
+import { newest } from '../lib/changed.ts'
 
 const root = path.join(import.meta.dirname, '..')
 const dev = process.argv[2] === 'dev'
@@ -38,7 +39,11 @@ const env = { NEXT_PUBLIC_ROOMS: rooms ? `http://localhost:${roomsPort}` : '', N
 // for the same address: one made by `npm run build` or for another ROOMS_PORT would leave watch together switched off.
 const made = (name: string): string | null => { try { return fs.readFileSync(path.join(root, '.next', name), 'utf8') } catch { return null } }
 const mark = (): string => `${made('BUILD_ID')} ${env.NEXT_PUBLIC_ROOMS}`
-if (!dev && (made('BUILD_ID') === null || made('built-for') !== mark())) {
+// What the control room saves while the site runs is read as it changes, and is not part of a build.
+// A build older than the code, the catalogue or the settings would show the site as it was before they were changed.
+const sources = ['app', 'components', 'lib', 'styles', 'tmdb', 'public', 'data/films.json', 'data/tree.json', 'data/scenes.json', 'next.config.mjs', 'package-lock.json', '.env.local', '.env'].map((name) => path.join(root, name))
+const stale = (): boolean => newest(sources) > (fs.statSync(path.join(root, '.next/built-for'), { throwIfNoEntry: false })?.mtimeMs ?? 0)
+if (!dev && (made('BUILD_ID') === null || made('built-for') !== mark() || stale())) {
   try {
     execFileSync(process.execPath, [next, 'build'], { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } })
   } catch { console.error('The website could not be built, so it was not started. The reason is above.'); stop(1) }
