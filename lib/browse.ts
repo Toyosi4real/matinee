@@ -71,6 +71,9 @@ export function wordsOf(film: Card): Words {
   return w
 }
 
+/** Words people put around what they are looking for: "horror movies", "films by chaplin". A film need not have them, as long as it has the rest. */
+const AROUND = new Set(['film', 'films', 'movie', 'movies', 'by', 'with', 'from', 'starring'])
+
 /** How well a film answers a search. 0 means not at all. Every word has to be found somewhere. No search at all suits every film; one of punctuation only suits none. */
 export function score(film: Card, text: string): number {
   const wanted = fold(text)
@@ -78,13 +81,15 @@ export function score(film: Card, text: string): number {
   const { names, title, people, rest } = wordsOf(film)
   if (names.includes(wanted)) return 1000 + film.fame
   let total = names.some((n) => n.startsWith(wanted)) ? 300 : title.includes(wanted) ? 150 : people.includes(wanted) ? 120 : 0
+  let found = false
   for (const word of wanted.split(' ')) {
     const at = (where: string): boolean => where.startsWith(word) || where.includes(` ${word}`)
     const best = at(title) ? 40 : at(people) ? 25 : at(rest) ? 10 : 0
-    if (best === 0) return 0
+    if (best > 0) found = true
+    else if (!AROUND.has(word)) return 0
     total += best
   }
-  return total + Math.min(film.fame, 60) / 2
+  return found ? total + Math.min(film.fame, 60) / 2 : 0
 }
 
 const noise = (id: string, seed: number): number => {

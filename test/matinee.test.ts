@@ -73,6 +73,12 @@ test('a search finds a film by title, with or without accents, and a link keeps 
   assert.ok(arrange(browse(cards, q).films, 'decade').every((s) => s.films.length > 0))
 })
 
+test('a search may be put the way people say it', () => {
+  const ids = (text: string): string[] => browse(cards, { ...emptyQuery(), text, sort: 'az' }).films.map((f) => f.id).sort()
+  for (const [said, meant] of [['horror movies', 'horror'], ['films by chaplin', 'chaplin'], ['movies with buster keaton', 'buster keaton'], ['films from germany', 'germany']] as const) assert.deepEqual(ids(said), ids(meant), said)
+  assert.equal(score({ ...cards[0]!, title: 'Nosferatu', directors: [], cast: [], genres: [], branches: [] }, 'films by'), 0)
+})
+
 test('a misspelt search is answered with one that finds something', () => {
   assert.equal(distance('kitten', 'sitting', 3), 3); assert.equal(distance('ab', 'ba', 2), 1); assert.equal(distance('short', 'much longer', 2), 3); assert.equal(distance('same', 'same', 1), 0)
   for (const [typed, meant] of [['nosferatoo', 'nosferatu'], ['charly chaplin', 'charlie chaplin'], ['dr caligary', 'dr caligari'], ['Buster Keeton', 'buster keaton'], ['Fritz Lnag', 'fritz lang']] as const) assert.equal(didYouMean(cards, typed), meant)
