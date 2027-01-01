@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { ROOMS } from '@/lib/room'
 import { act, useSaved } from '@/lib/store'
-import { Check, Clock, Dislike, List, People, Plus, Send, Up } from './icons'
+import { Check, Clock, Dislike, List, People, Plus, Share, Up } from './icons'
 
 export function FilmActions({ id, title }: { id: string; title: string }) {
   const saved = useSaved()
@@ -60,7 +60,7 @@ export function FilmActions({ id, title }: { id: string; title: string }) {
         )}
       </span>
       {ROOMS && <button type="button" className="btn" onClick={together} disabled={busy}><People />Watch together</button>}
-      <button type="button" className="btn icon" aria-label="Share this film" title="Share" onClick={share}><Send /></button>
+      <button type="button" className="btn icon" aria-label="Share this film" title="Share" onClick={share}><Share /></button>
       <span className="actions-note" role="status">{note}</span>
     </div>
   )

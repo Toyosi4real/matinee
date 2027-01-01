@@ -8,7 +8,7 @@ import { namer } from '@/lib/names'
 import { ROOMS } from '@/lib/room'
 import { useSaved } from '@/lib/store'
 import { FEATURE, GAPS, LONGEST_NIGHT, SHORTEST_NIGHT, SILENT, emptyBrief, fromParams, leftOut, minutesTo, parseTime, plan, programme, swap, toParams, type Brief, type Choice, type Night, type Programme, type Slot } from '@/lib/tonight'
-import { Check, Close, Dice, Lock, People, Play, Right, Send, Swap } from './icons'
+import { Check, Close, Dice, Lock, People, Play, Right, Share, Swap } from './icons'
 import { Player } from './player'
 import { Still } from './still'
 
@@ -335,7 +335,7 @@ export function Tonight() {
                   <button type="button" className="btn main" onClick={() => { write({ ...night, films: order, showing: 0 }); scrollTo({ top: 0 }) }}><Play width={18} height={18} />Start the night</button>
                   <button type="button" className="btn" onClick={() => change({ seed: newSeed() })}><Dice />Reshuffle</button>
                   {ROOMS && <button type="button" className="btn" onClick={together} disabled={busy} title="Opens a room on the first film"><People />Watch together</button>}
-                  <button type="button" className="btn" onClick={share}><Send />Share</button>
+                  <button type="button" className="btn" onClick={share}><Share />Share</button>
                 </div>
                 <p className="tn-note" role="status">{note}</p>
               </div>
