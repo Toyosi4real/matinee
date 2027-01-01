@@ -98,13 +98,14 @@ export default async function TitlePage({ params, searchParams }: Props) {
         {trailer && <section id="trailer"><h2 className="sub">Trailer</h2><div className="trailers"><Trailer id={trailer.key} name={trailer.name} />{others.length > 0 && <div className="trailers-more">{others.map((v) => <Trailer key={v.key} id={v.key} name={v.name} />)}</div>}</div></section>}
         <SourceList places={places} region={sp.region} free={free} base={`/title/${type}/${id}${sp.season ? `?season=${sp.season}` : ''}`} kind={type === 'tv' ? 'series' : 'film'} title={name} year={year} />
         {pair && <DoubleBill pair={pair} title={name} minutes={d.runtime ?? undefined} poster={d.poster_path ? image(d.poster_path, 'w342') : null} />}
-        {season && (
+        {seasonNo !== undefined && (
           <section id="episodes">
             <h2 className="sub">Episodes</h2>
             <div className="chips">{seasons.map((s) => <Link key={s.season_number} href={`?season=${s.season_number}${region ? `&region=${region}` : ''}#episodes`} className={`chip${s.season_number === seasonNo ? ' on' : ''}`} aria-current={s.season_number === seasonNo ? 'page' : undefined} scroll={false}>{s.name}<small>{s.episode_count}</small></Link>)}</div>
-            <ol className="episodes">{season.episodes.map((e) => (
+            {!season && <p className="muted" role="status" style={{ marginTop: 18 }}>The episodes could not be loaded just now: TMDB did not answer. Load the page again in a minute.</p>}
+            {season && <ol className="episodes">{season.episodes.map((e) => (
               <li key={e.id}><span className="ep-pic">{e.still_path && <img src={image(e.still_path, 'w342')} alt="" loading="lazy" />}<i>{e.episode_number}</i></span><div><b>{e.name}</b><small>{[e.air_date && aired(e.air_date), e.runtime ? `${e.runtime} min` : ''].filter(Boolean).join(' · ')}</small><p>{e.overview}</p></div></li>
-            ))}</ol>
+            ))}</ol>}
           </section>
         )}
         {(d.credits?.cast.length ?? 0) > 0 && (
