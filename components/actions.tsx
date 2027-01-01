@@ -20,7 +20,9 @@ export function FilmActions({ id, title }: { id: string; title: string }) {
     addEventListener('pointerdown', away); addEventListener('keydown', esc)
     return () => { removeEventListener('pointerdown', away); removeEventListener('keydown', esc) }
   }, [lists])
-  const say = (text: string): void => { setNote(text); setTimeout(() => setNote(''), 2500) }
+  const fade = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const say = (text: string): void => { clearTimeout(fade.current); setNote(text); fade.current = setTimeout(() => setNote(''), 2500 + text.length * 40) }
+  useEffect(() => () => clearTimeout(fade.current), [])
 
   const together = async (): Promise<void> => {
     setBusy(true)
