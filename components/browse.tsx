@@ -68,7 +68,24 @@ export function Browse() {
     watch.observe(el)
     return () => watch.disconnect()
   }, [result, q.arrange])
-  useEffect(() => { document.body.style.overflow = sheet ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [sheet])
+  // On a small screen the filters slide over the page. They take the keyboard with them, Escape closes them, and the button that opened them gets it back.
+  const opener = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!sheet) return
+    const from = opener.current
+    const key = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setSheet(false)
+      if (e.key !== 'Tab') return
+      const inside = [...(panel.current?.querySelectorAll<HTMLElement>('button, input, summary') ?? [])].filter((el) => el.checkVisibility())
+      const [edge, other] = e.shiftKey ? [inside[0], inside.at(-1)] : [inside.at(-1), inside[0]]
+      if (document.activeElement === edge || !inside.includes(document.activeElement as HTMLElement)) { e.preventDefault(); other?.focus() }
+    }
+    document.body.style.overflow = 'hidden'
+    addEventListener('keydown', key)
+    requestAnimationFrame(() => panel.current?.querySelector('button')?.focus())
+    return () => { document.body.style.overflow = ''; removeEventListener('keydown', key); from?.focus() }
+  }, [sheet])
 
   if (failed) return <div className="empty wrap"><h2>The catalogue could not be loaded</h2><p>Check your connection and try again.</p><button type="button" className="btn main" onClick={retry}>Try again</button></div>
   if (!data || !result) return <div className="wrap browse-wait" role="status" aria-label="Loading films"><div className="grid">{Array.from({ length: 12 }, (_, i) => <div key={i} className="ghost" />)}</div></div>
@@ -94,7 +111,7 @@ export function Browse() {
 
   return (
     <div className="browse wrap">
-      <aside className={`facets${sheet ? ' open' : ''}`} aria-label="Filters">
+      <aside ref={panel} className={`facets${sheet ? ' open' : ''}`} aria-label="Filters" {...(sheet ? { role: 'dialog', 'aria-modal': true } : {})}>
         <div className="facets-head"><b>Filters</b><button type="button" className="round" onClick={() => setSheet(false)} aria-label="Close filters"><Close /></button></div>
         <div className="facets-list">{ORDER.map((g) => <Facet key={g} group={g} options={options(g)} chosen={q.picks[g]} name={(v) => name(g, v)} onPick={(v) => set(toggle(q, g, v))} />)}</div>
         <div className="facets-foot"><button type="button" className="btn main" onClick={() => setSheet(false)}>Show {result.total.toLocaleString('en')} films</button></div>
@@ -108,7 +125,7 @@ export function Browse() {
           </div>
           <div className="tools">
             <label className="tool-find"><Search width={16} height={16} /><input value={text} placeholder="Title, person, year…" aria-label="Search within these films" maxLength={120} onChange={(e) => { setText(e.target.value); set({ ...q, text: e.target.value }) }} /></label>
-            <button type="button" className="btn small tool-filters" onClick={() => setSheet(true)}><Gear width={16} height={16} />Filters{chosen.length > 0 && ` (${chosen.length})`}</button>
+            <button type="button" ref={opener} className="btn small tool-filters" onClick={() => setSheet(true)}><Gear width={16} height={16} />Filters{chosen.length > 0 && ` (${chosen.length})`}</button>
             <label className="tool-pick"><span>Sort</span><select value={q.sort} onChange={(e) => set({ ...q, sort: e.target.value as Sort, seed: Math.floor(Math.random() * 1e6) + 1 })}>{Object.entries(SORTS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
             <label className="tool-pick"><span>Group by</span><select value={q.arrange} onChange={(e) => set({ ...q, arrange: e.target.value as Arrange })}>{Object.entries(ARRANGE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
             <button type="button" className="btn small icon" title="Shuffle" aria-label="Shuffle these films" onClick={() => set({ ...q, sort: 'surprise', seed: Math.floor(Math.random() * 1e6) + 1 })}><Dice width={18} height={18} /></button>
