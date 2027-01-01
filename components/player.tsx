@@ -8,7 +8,7 @@ import { Echoes } from './echoes'
 import { MOMENT } from './scenes'
 import { act, load } from '@/lib/store'
 import { menuKeys } from '@/lib/tab-keys'
-import { Back10, Captions, Check, Full, Gear, Mini, Mute, Pause, Play, Skip10, Sound } from './icons'
+import { Back10, Captions, Check, Full, Gear, Mini, Mute, Pause, Play, Skip10, Sound, Unfull } from './icons'
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2]
 const PREFS = 'matinee-player'
@@ -54,6 +54,12 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
   const [blocked, setBlocked] = useState(false)
   const [mini, setMini] = useState(false)
   useEffect(() => { setMini(document.pictureInPictureEnabled === true) }, [])
+  const [whole, setWhole] = useState(false)
+  useEffect(() => {
+    const look = (): void => setWhole(document.fullscreenElement !== null && document.fullscreenElement === box.current)
+    document.addEventListener('fullscreenchange', look)
+    return () => document.removeEventListener('fullscreenchange', look)
+  }, [])
   const pending = useRef<number | null>(null)
   const roomRef = useRef(room)
   roomRef.current = room
@@ -325,7 +331,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
             )}
           </span>
           {mini && <button type="button" className="p-wide" aria-label="Play in a small window" onClick={() => { if (document.pictureInPictureElement) void document.exitPictureInPicture(); else void video.current?.requestPictureInPicture().catch(() => undefined) }}><Mini /></button>}
-          <button type="button" onClick={full} aria-label="Full screen"><Full /></button>
+          <button type="button" onClick={full} aria-label={whole ? 'Leave full screen' : 'Full screen'}>{whole ? <Unfull /> : <Full />}</button>
         </div>
       </div>
     </div>
