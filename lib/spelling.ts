@@ -19,13 +19,21 @@ export function distance(a: string, b: string, most: number): number {
   return last[b.length]!
 }
 
-/** Every word in the catalogue, with how well known the films are that have it. Worked out once, the first time a search finds nothing. */
-const vocabularies = new WeakMap<Card[], Map<string, number>>()
-function vocabulary(all: Card[]): Map<string, number> {
+/** Every word in the catalogue, with the films that have it and how well known those are. Worked out once, the first time a search finds nothing. */
+interface Word { films: Set<Card>; fame: number }
+const vocabularies = new WeakMap<Card[], Map<string, Word>>()
+function vocabulary(all: Card[]): Map<string, Word> {
   let words = vocabularies.get(all)
   if (!words) {
     words = new Map()
-    for (const f of all) { const w = wordsOf(f); for (const x of new Set(`${w.title} ${w.people} ${w.rest}`.split(' '))) if (x.length > 1) words.set(x, (words.get(x) ?? 0) + 1 + f.fame) }
+    for (const f of all) {
+      const w = wordsOf(f)
+      for (const x of new Set(`${w.title} ${w.people} ${w.rest}`.split(' '))) {
+        if (x.length < 2) continue
+        const known = words.get(x) ?? words.set(x, { films: new Set(), fame: 0 }).get(x)!
+        known.films.add(f); known.fame += 1 + f.fame
+      }
+    }
     vocabularies.set(all, words)
   }
   return words
@@ -45,16 +53,25 @@ export function didYouMean(all: Card[], text: string): string | null {
     const most = word.length < 4 ? 0 : word.length < 6 ? 1 : 2
     const near: [string, number][] = [[word, 0]]
     if (most > 0) for (const w of words.keys()) { const d = distance(word, w, most); if (d > 0 && d <= most) near.push([w, d]) }
-    return near.sort((a, b) => a[1] - b[1] || words.get(b[0])! - words.get(a[0])!).slice(0, 5)
+    return near.sort((a, b) => a[1] - b[1] || (words.get(b[0])?.fame ?? 0) - (words.get(a[0])?.fame ?? 0)).slice(0, 8)
   })
   let tries: [string[], number][] = [[[], 0]]
   for (const list of choices) tries = tries.flatMap(([done, d]) => list.map(([w, more]): [string[], number] => [[...done, w], d + more])).sort((a, b) => a[1] - b[1]).slice(0, 40)
   // The closest guess wins, unless one a letter further off finds far better known films.
   let best: { q: string; cost: number } | null = null
+  // The films of each word are looked up once, as a search would find them: by how a word begins. Scoring every film for every guess took a second.
+  const films = new Map<string, Set<Card>>()
+  const filmsOf = (word: string): Set<Card> => {
+    let of = films.get(word)
+    if (!of) { of = new Set(); for (const [w, known] of words) if (w.startsWith(word)) for (const f of known.films) of.add(f); films.set(word, of) }
+    return of
+  }
   for (const [guess, off] of tries) {
     const q = guess.join(' ')
     if (q === wanted) continue
-    const found = all.reduce((n, f) => (score(f, q) > 0 ? n + 1 + f.fame : n), 0)
+    const [first, ...others] = guess.map(filmsOf).sort((a, b) => a.size - b.size)
+    let found = 0
+    for (const f of first!) if (others.every((o) => o.has(f))) found += 1 + f.fame
     const cost = off - Math.log10(found)
     if (found > 0 && (!best || cost < best.cost)) best = { q, cost }
   }
