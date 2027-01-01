@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 /**
- * Who may use the admin area. There are no accounts: the owner sets ADMIN_KEY on the server and signs in with it.
+ * Who may use the admin area. It has nothing to do with the accounts people make on the site: the owner sets ADMIN_KEY on the server and signs in with it.
  * Without a key of at least sixteen characters the admin area does not exist at all.
  * Signing in gives the browser a signed cookie that scripts cannot read and other websites cannot send.
  */
@@ -83,8 +83,10 @@ export function sameOrigin(request: Request): boolean {
   return /^https?:$/.test(from.protocol) && hosts.includes(from.host.toLowerCase())
 }
 
-const cookieOf = (request: Request): string | undefined => (request.headers.get('cookie') ?? '').split(';').map((c) => c.trim()).find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1)
-const secure = (request: Request): boolean => (request.headers.get('x-forwarded-proto') ?? new URL(request.url).protocol).startsWith('https')
+export const cookieNamed = (request: Request, name: string): string | undefined => (request.headers.get('cookie') ?? '').split(';').map((c) => c.trim()).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1)
+const cookieOf = (request: Request): string | undefined => cookieNamed(request, COOKIE)
+/** True when the browser reached the site over HTTPS, as far as the server can tell. */
+export const secure = (request: Request): boolean => (request.headers.get('x-forwarded-proto') ?? new URL(request.url).protocol).startsWith('https')
 export const sessionCookie = (request: Request, token: string): string => `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${token ? SESSION_MS / 1000 : 0}${secure(request) ? '; Secure' : ''}`
 export const sessionOf = (request: Request): string | undefined => cookieOf(request)
 

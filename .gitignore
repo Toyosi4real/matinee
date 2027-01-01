@@ -49,3 +49,6 @@ AGENTS.md
 
 # what the owner has hidden, featured and logged in the admin panel
 data/admin/
+
+# accounts, sessions and libraries
+data/accounts/

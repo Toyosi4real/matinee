@@ -10,6 +10,7 @@
     "test": "node --test --test-timeout=30000 'test/*.test.ts'",
     "check": "npm run typecheck && npm test && npm run test:rooms && npm run build",
     "test:rooms": "cd rooms && go vet ./... && go test -race ./...",
+    "password": "node scripts/password.ts",
     "catalogue": "python3 catalogue/build.py",
     "scenes": "python3 catalogue/scenes.py",
     "stills": "node scripts/stills.ts"

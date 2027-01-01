@@ -1,5 +1,6 @@
 /** Starts the website and the watch-together server, and stops both together. */
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { parseEnv } from 'node:util'
@@ -31,7 +32,9 @@ try {
 // Nothing else from that file is passed on.
 const fromFile = (): string => { try { return parseEnv(fs.readFileSync(path.join(root, '.env.local'), 'utf8')).ADMIN_KEY ?? '' } catch { return '' } }
 const adminKey = process.env.ADMIN_KEY ?? fromFile()
-if (rooms) run(path.join(root, 'bin/rooms'), ['-addr', `127.0.0.1:${roomsPort}`, '-origins', `http://localhost:${port},http://127.0.0.1:${port}`, '-echoes', path.join(root, '.echoes.json')], { ADMIN_KEY: adminKey },
+// With this key the site tells the room server the names of people who are signed in. It is made again at every start, and only the two servers have it.
+const roomsKey = process.env.ROOMS_KEY ?? randomBytes(32).toString('hex')
+if (rooms) run(path.join(root, 'bin/rooms'), ['-addr', `127.0.0.1:${roomsPort}`, '-origins', `http://localhost:${port},http://127.0.0.1:${port}`, '-echoes', path.join(root, '.echoes.json')], { ADMIN_KEY: adminKey, ROOMS_KEY: roomsKey },
   // Only watch together needs it, so the films stay up without it. Its own message above says why it stopped.
   () => console.warn(`Watch together has stopped. If port ${roomsPort} is taken, choose another with ROOMS_PORT. Everything else works.`))
 const env = { NEXT_PUBLIC_ROOMS: rooms ? `http://localhost:${roomsPort}` : '', NEXT_TELEMETRY_DISABLED: '1' }
@@ -50,4 +53,4 @@ if (!dev && (made('BUILD_ID') === null || made('built-for') !== mark() || stale(
   fs.writeFileSync(path.join(root, '.next/built-for'), mark())
 }
 // ROOMS_URL tells the running site where the room server is, even when the pages were built for another address.
-run(process.execPath, [next, dev ? 'dev' : 'start', '--port', port, '--hostname', '127.0.0.1'], { ...env, ROOMS_URL: env.NEXT_PUBLIC_ROOMS })
+run(process.execPath, [next, dev ? 'dev' : 'start', '--port', port, '--hostname', '127.0.0.1'], { ...env, ROOMS_URL: env.NEXT_PUBLIC_ROOMS, ROOMS_KEY: roomsKey })
