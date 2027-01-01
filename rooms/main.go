@@ -40,6 +40,8 @@ type Hub struct {
 	echoes  *Echoes
 	// Made from the owner's ADMIN_KEY. Empty means the control room cannot reach this server at all.
 	adminToken string
+	// Shared with the website, which signs passes with it. Empty means nobody can be vouched for, and everybody is a guest.
+	passKey string
 }
 
 func NewHub(origins []string) *Hub {
@@ -192,7 +194,12 @@ func (h *Hub) live(w http.ResponseWriter, r *http.Request) {
 	}
 	defer c.CloseNow()
 	c.SetReadLimit(4096)
-	me, ok := room.Join(r.URL.Query().Get("name"))
+	// The name in the address is only what the browser says. A pass is what the website says.
+	join, name := room.Join, r.URL.Query().Get("name")
+	if vouched, good := h.vouched(r.URL.Query().Get("pass"), r.PathValue("code")); good {
+		join, name = room.JoinSignedIn, vouched
+	}
+	me, ok := join(name)
 	if !ok {
 		if room.wasClosed() {
 			c.Close(4004, "This room has closed")
@@ -247,6 +254,7 @@ func main() {
 	hub := NewHub(parseOrigins(*origins))
 	hub.echoes = NewEchoes(*keep)
 	hub.adminToken = adminToken(os.Getenv("ADMIN_KEY"))
+	hub.passKey = passKey(os.Getenv("ROOMS_KEY"))
 	defer hub.echoes.Save()
 	server := &http.Server{Addr: *addr, Handler: hub.Handler(), ReadHeaderTimeout: 5 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

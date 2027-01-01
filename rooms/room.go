@@ -31,13 +31,16 @@ type Person struct {
 	ID    int    `json:"id"`
 	Name  string `json:"name"`
 	Ready bool   `json:"ready"`
+	// The website vouched for the name. Anybody else is a guest, whatever they call themself.
+	SignedIn bool `json:"signedIn"`
 }
 
 type Chat struct {
-	Name string  `json:"name"`
-	Text string  `json:"text"`
-	Film float64 `json:"film"` // where the film was when it was said
-	At   int64   `json:"at"`
+	Name     string  `json:"name"`
+	SignedIn bool    `json:"signedIn"`
+	Text     string  `json:"text"`
+	Film     float64 `json:"film"` // where the film was when it was said
+	At       int64   `json:"at"`
 }
 
 type Message struct {
@@ -138,7 +141,25 @@ func (r *Room) guest() string {
 	return name
 }
 
-func (r *Room) Join(name string) (*member, bool) {
+// Join lets a guest in, under whatever name they give.
+func (r *Room) Join(name string) (*member, bool) { return r.join(name, false) }
+
+// JoinSignedIn lets in somebody whose name the website vouched for.
+func (r *Room) JoinSignedIn(name string) (*member, bool) { return r.join(name, true) }
+
+// notAlike keeps a guest from going by the name of somebody here who is signed in. Who came first makes no difference.
+func (r *Room) notAlike() {
+	for _, guest := range r.members {
+		for _, m := range r.members {
+			if !guest.SignedIn && m.SignedIn && strings.EqualFold(guest.Name, m.Name) {
+				guest.Name += " (guest)"
+				break
+			}
+		}
+	}
+}
+
+func (r *Room) join(name string, signedIn bool) (*member, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed || len(r.members) >= maxPeople {
@@ -148,8 +169,9 @@ func (r *Room) Join(name string) (*member, bool) {
 	if name = clean(name, 24); name == "" {
 		name = r.guest()
 	}
-	m := &member{Person: Person{ID: r.next, Name: name, Ready: true}, out: make(chan Message, 32)}
+	m := &member{Person: Person{ID: r.next, Name: name, Ready: true, SignedIn: signedIn}, out: make(chan Message, 32)}
 	r.members[m.ID] = m
+	r.notAlike()
 	s := r.state
 	m.out <- Message{Type: "welcome", You: m.ID, State: &s, People: r.people(), Chat: append([]Chat(nil), r.chat...), Now: r.now().UnixMilli()}
 	r.send(Message{Type: "people", People: r.people()})
@@ -259,7 +281,7 @@ func (r *Room) Handle(id int, q Request) {
 		if text == "" {
 			return
 		}
-		c := Chat{Name: m.Name, Text: text, Film: r.position(), At: r.now().UnixMilli()}
+		c := Chat{Name: m.Name, SignedIn: m.SignedIn, Text: text, Film: r.position(), At: r.now().UnixMilli()}
 		if r.chat = append(r.chat, c); len(r.chat) > maxChat {
 			r.chat = r.chat[len(r.chat)-maxChat:]
 		}
