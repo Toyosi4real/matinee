@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"math"
 	"sort"
 	"strings"
@@ -124,6 +125,19 @@ func (r *Room) announce() {
 	r.send(Message{Type: "state", State: &s, Now: r.now().UnixMilli()})
 }
 
+// guest is the first of "Guest", "Guest 2", "Guest 3" that nobody here is called, so people who gave no name can be told apart.
+func (r *Room) guest() string {
+	taken := map[string]bool{}
+	for _, m := range r.members {
+		taken[m.Name] = true
+	}
+	name := "Guest"
+	for n := 2; taken[name]; n++ {
+		name = fmt.Sprintf("Guest %d", n)
+	}
+	return name
+}
+
 func (r *Room) Join(name string) (*member, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -132,7 +146,7 @@ func (r *Room) Join(name string) (*member, bool) {
 	}
 	r.next++
 	if name = clean(name, 24); name == "" {
-		name = "Guest"
+		name = r.guest()
 	}
 	m := &member{Person: Person{ID: r.next, Name: name, Ready: true}, out: make(chan Message, 32)}
 	r.members[m.ID] = m

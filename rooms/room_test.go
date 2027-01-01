@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -151,6 +152,21 @@ func TestNamesAndMessagesAreCleaned(t *testing.T) {
 	r.Handle(ann.ID, Request{Type: "seek", Position: -50})
 	if r.state.Position != 0 {
 		t.Fatalf("position %v", r.state.Position)
+	}
+}
+
+func TestPeopleWithoutANameCanBeToldApart(t *testing.T) {
+	r := NewRoom("Q1", time.Now)
+	first, _ := r.Join("")
+	second, _ := r.Join("  ")
+	third, _ := r.Join("Guest 3")
+	fourth, _ := r.Join("")
+	if got := []string{first.Name, second.Name, third.Name, fourth.Name}; !slices.Equal(got, []string{"Guest", "Guest 2", "Guest 3", "Guest 4"}) {
+		t.Fatal(got)
+	}
+	r.Leave(first.ID)
+	if again, _ := r.Join(""); again.Name != "Guest" {
+		t.Fatal(again.Name)
 	}
 }
 
