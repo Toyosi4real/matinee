@@ -118,6 +118,11 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
     return () => v.textTracks.removeEventListener('addtrack', apply)
   }, [captions, src])
 
+  /** Sound on or off. Turned down to nothing it would stay silent when it is switched on, so then it comes back at half. */
+  const sound = useCallback((on: boolean): void => {
+    setMuted(!on); keep({ muted: !on })
+    if (on) setVolume((x) => { if (x > 0) return x; keep({ volume: 0.5 }); return 0.5 })
+  }, [])
   const flash = useCallback((text: string): void => { setNote(text); setTimeout(() => setNote((n) => (n === text ? '' : n)), 900) }, [])
   const toggle = useCallback((): void => {
     const v = video.current
@@ -202,7 +207,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
       else if (k === 'arrowleft') step(-5); else if (k === 'arrowright') step(5); else if (k === 'j') step(-10); else if (k === 'l') step(10)
       else if (k === 'arrowup') { setMuted(false); setVolume((x) => { const n = Math.min(1, Math.round((x + 0.1) * 10) / 10); keep({ volume: n, muted: false }); flash(`Volume ${Math.round(n * 100)}%`); return n }) }
       else if (k === 'arrowdown') setVolume((x) => { const n = Math.max(0, Math.round((x - 0.1) * 10) / 10); keep({ volume: n }); flash(`Volume ${Math.round(n * 100)}%`); return n })
-      else if (k === 'm') setMuted((x) => { keep({ muted: !x }); flash(x ? 'Sound on' : 'Muted'); return !x })
+      else if (k === 'm') { const silent = v.muted || v.volume === 0; sound(silent); flash(silent ? 'Sound on' : 'Muted') }
       else if (k === 'f') full()
       else if (k === 'c' && tracks.length) setCaptions((c) => { const n = c ? '' : captionsOn(tracks, prefs().captions); keep(n ? { captions: n, captionsOff: false } : { captionsOff: true }); flash(n ? 'Subtitles on' : 'Subtitles off'); return n })
       else if (/^[0-9]$/.test(k)) seek(((v.duration || length) * Number(k)) / 10)
@@ -212,7 +217,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
-  }, [toggle, seek, full, flash, wake, tracks, length])
+  }, [toggle, seek, full, flash, wake, sound, tracks, length])
 
   const hidden = idle && playing && !menu
   // A press outside an open menu closes the menu, and does nothing else: the film must not stop because of it.
@@ -283,7 +288,7 @@ export function Player({ film, room, autoPlay, startAt, onEnd }: { film: Film; r
           <button type="button" className="p-wide" onClick={() => seek(time - 10)} aria-label="Back 10 seconds"><Back10 /></button>
           <button type="button" className="p-wide" onClick={() => seek(time + 10)} aria-label="Forward 10 seconds"><Skip10 /></button>
           <span className="p-vol">
-            <button type="button" onClick={() => { setMuted(!muted); keep({ muted: !muted }) }} aria-label={muted ? 'Turn sound on' : 'Mute'}>{muted || volume === 0 ? <Mute /> : <Sound />}</button>
+            <button type="button" onClick={() => sound(muted || volume === 0)} aria-label={muted || volume === 0 ? 'Turn sound on' : 'Mute'}>{muted || volume === 0 ? <Mute /> : <Sound />}</button>
             <input type="range" min="0" max="1" step="0.05" value={muted ? 0 : volume} aria-label="Volume" onChange={(e) => { const n = Number(e.target.value); setVolume(n); setMuted(n === 0); keep({ volume: n, muted: n === 0 }) }} />
           </span>
           <span className="p-time">{clock(time)} <i>/ {clock(length)}</i></span>
