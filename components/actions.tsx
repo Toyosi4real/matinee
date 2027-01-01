@@ -16,7 +16,7 @@ export function FilmActions({ id, title }: { id: string; title: string }) {
   useEffect(() => {
     if (!lists) return
     const away = (e: PointerEvent): void => { if (!pop.current?.contains(e.target as Node)) setLists(false) }
-    const esc = (e: KeyboardEvent): void => { if (e.key === 'Escape') setLists(false) }
+    const esc = (e: KeyboardEvent): void => { if (e.key !== 'Escape') return; setLists(false); if (pop.current?.contains(document.activeElement)) pop.current.querySelector('button')?.focus() }
     addEventListener('pointerdown', away); addEventListener('keydown', esc)
     return () => { removeEventListener('pointerdown', away); removeEventListener('keydown', esc) }
   }, [lists])
