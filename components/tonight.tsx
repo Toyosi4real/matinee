@@ -137,7 +137,7 @@ function Screening({ slots, at, onShow, onLeave, onAnother }: { slots: Slot[]; a
       <ol className="tn-run" aria-label="Running order">
         {slots.map((s, i) => (
           <li key={s.film.id} className={i === at && !over ? 'on' : i < at || over ? 'seen' : ''}>
-            <button type="button" onClick={() => onShow(i)} aria-current={i === at && !over ? 'true' : undefined}>
+            <button type="button" onClick={() => { if (i !== at) onShow(i); else if (over || ends !== null) setAttempt((n) => n + 1) }} aria-current={i === at && !over ? 'true' : undefined}>
               <i>{i < at || over ? <Check width={14} height={14} /> : i + 1}</i>
               <span><b>{s.film.title}</b><small>{ROLES[s.role]} · {span(s.film.seconds)}{i === at && !over ? (ends !== null ? ' · finished' : ' · now showing') : ''}</small></span>
             </button>
