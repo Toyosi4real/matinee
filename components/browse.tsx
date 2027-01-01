@@ -25,7 +25,9 @@ function Facet({ group, options, chosen, name, onPick }: { group: Group; options
   const long = options.length > 20
   const wanted = fold(find)
   const list = options.filter(([v]) => !wanted || fold(name(v)).includes(wanted))
-  const shown = all || wanted ? list.slice(0, MOST) : list.slice(0, 8)
+  const top = all || wanted ? list.slice(0, MOST) : list.slice(0, 8)
+  // A choice that is in force is always there to be seen and taken back, however few films it has.
+  const shown = wanted ? top : [...list.filter((o) => chosen.includes(o[0]) && !top.includes(o)), ...top]
   if (options.length === 0) return null
   return (
     <details className="facet" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
