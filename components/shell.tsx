@@ -14,7 +14,7 @@ const NAV = [
 ]
 const active = (path: string, href: string): boolean => (href === '/' ? path === '/' : path.startsWith(href))
 
-interface Listener { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void }
+interface Listener { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void; onend: () => void; onerror: (e: { error: string }) => void; start: () => void; stop: () => void }
 
 function SearchBox() {
   const router = useRouter()
@@ -24,6 +24,8 @@ function SearchBox() {
   const [at, setAt] = useState(-1)
   const [listening, setListening] = useState(false)
   const [canListen, setCanListen] = useState(false)
+  const [deaf, setDeaf] = useState('')
+  useEffect(() => { if (!deaf) return; const t = setTimeout(() => setDeaf(''), 6000); return () => clearTimeout(t) }, [deaf])
   const box = useRef<HTMLFormElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const ear = useRef<Listener | null>(null)
@@ -57,8 +59,13 @@ function SearchBox() {
       setText(said); setOpen(true); setAt(-1)
       if (e.results[e.results.length - 1]!.isFinal) go(said)
     }
-    r.onend = r.onerror = () => setListening(false)
+    r.onend = () => setListening(false)
+    r.onerror = ({ error }) => {
+      setListening(false)
+      if (error !== 'aborted') setDeaf(error === 'not-allowed' || error === 'service-not-allowed' ? 'Matinee may not use the microphone. Allow it in the browser’s settings for this site.' : error === 'audio-capture' ? 'No microphone was found.' : error === 'no-speech' ? 'Nothing was heard. Try again a little closer.' : 'Searching by voice did not work just now. Type instead.')
+    }
     ear.current = r
+    setDeaf('')
     try { r.start(); setListening(true); void loadCatalogue().then(setData, () => undefined) } catch { setListening(false) }
   }
 
@@ -78,6 +85,8 @@ function SearchBox() {
       {canListen && <button type="button" className={`search-mic${listening ? ' on' : ''}`} aria-label={listening ? 'Stop listening' : 'Search by voice'} aria-pressed={listening} onClick={listen}><Mic width={17} height={17} /></button>}
       {!text && !listening && <kbd>/</kbd>}
       <span className="unseen" role="status">{open && data && text.trim().length > 1 ? (none ? 'No free film matches' : `${found.length} ${found.length === 1 ? 'suggestion' : 'suggestions'}`) : ''}</span>
+      <span className="unseen" role="alert">{deaf}</span>
+      {deaf && !(open && (found.length > 0 || none)) && <div className="search-drop" aria-hidden="true"><p className="search-deaf">{deaf}</p></div>}
       {open && (found.length > 0 || none) && (
         <div className="search-drop">
           {none && <p>No free film matches. New films, people and lines said on screen may.</p>}
