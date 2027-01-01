@@ -17,13 +17,16 @@ const PAGE = 60
 function Facet({ group, options, chosen, name, onPick }: { group: Group; options: [string, number][]; chosen: string[]; name: (v: string) => string; onPick: (v: string) => void }) {
   const [all, setAll] = useState(false)
   const [find, setFind] = useState('')
+  // Once open, a group stays open until it is closed by hand. Taking away its last choice must not fold it up under the pointer.
+  const [open, setOpen] = useState(OPEN.has(group) || chosen.length > 0)
+  useEffect(() => { if (chosen.length > 0) setOpen(true) }, [chosen.length])
   const long = options.length > 20
   const wanted = fold(find)
   const list = options.filter(([v]) => !wanted || fold(name(v)).includes(wanted))
   const shown = all || wanted ? list.slice(0, 200) : list.slice(0, 8)
   if (options.length === 0) return null
   return (
-    <details className="facet" open={OPEN.has(group) || chosen.length > 0}>
+    <details className="facet" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{GROUP_NAMES[group]}{chosen.length > 0 && <i>{chosen.length}</i>}</summary>
       {long && <label className="facet-find"><Search width={14} height={14} /><input value={find} onChange={(e) => setFind(e.target.value)} placeholder={`Find a ${GROUP_NAMES[group].toLowerCase()}`} aria-label={`Find a ${GROUP_NAMES[group].toLowerCase()}`} /></label>}
       <ul>
