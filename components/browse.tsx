@@ -13,6 +13,8 @@ import { Row } from './row'
 const ORDER: Group[] = ['genre', 'branch', 'mood', 'decade', 'length', 'kind', 'country', 'language', 'director', 'actor', 'studio']
 const OPEN = new Set<Group>(['genre', 'branch', 'mood', 'decade', 'length'])
 const PAGE = 60
+/** As many choices as one group lists at once. There are thousands of actors; the box above them finds the rest. */
+const MOST = 200
 
 function Facet({ group, options, chosen, name, onPick }: { group: Group; options: [string, number][]; chosen: string[]; name: (v: string) => string; onPick: (v: string) => void }) {
   const [all, setAll] = useState(false)
@@ -23,7 +25,7 @@ function Facet({ group, options, chosen, name, onPick }: { group: Group; options
   const long = options.length > 20
   const wanted = fold(find)
   const list = options.filter(([v]) => !wanted || fold(name(v)).includes(wanted))
-  const shown = all || wanted ? list.slice(0, 200) : list.slice(0, 8)
+  const shown = all || wanted ? list.slice(0, MOST) : list.slice(0, 8)
   if (options.length === 0) return null
   return (
     <details className="facet" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
@@ -34,7 +36,8 @@ function Facet({ group, options, chosen, name, onPick }: { group: Group; options
           <li key={v}><label className={n === 0 ? 'none' : ''}><input type="checkbox" checked={chosen.includes(v)} onChange={() => onPick(v)} /><span>{name(v)}</span><small>{n.toLocaleString('en')}</small></label></li>
         ))}
       </ul>
-      {!wanted && list.length > 8 && <button type="button" className="facet-more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${list.length}`}</button>}
+      {!wanted && list.length > 8 && <button type="button" className="facet-more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : list.length > MOST ? `Show ${MOST} of ${list.length.toLocaleString('en')}` : `Show all ${list.length}`}</button>}
+      {(all || wanted) && list.length > MOST && <p className="facet-none">These are the {MOST} with the most films. Type a name to find the others.</p>}
       {wanted && list.length === 0 && <p className="facet-none">Nothing matches.</p>}
     </details>
   )
